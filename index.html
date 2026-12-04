@@ -1022,6 +1022,7 @@
   </div>
 
   <div class="hud-top-right">
+    <button class="icon-btn" onclick="UI.openDistrictModal()" title="切換香港地區街景">🚇 街景</button>
     <button class="icon-btn" onclick="Game.healAtSafeZone()" title="返回安全區商店街">🏠 安全區</button>
     <button class="icon-btn" onclick="UI.openStatsModal()">📊 錯題統計</button>
     <button class="icon-btn" onclick="AudioSys.toggleMute()" id="hud-bgm-btn">🔊 音樂</button>
@@ -2328,6 +2329,7 @@ const DefaultState = () => ({
   furSkin: 0,        // 0:虎斑橘貓, 1:白雪貓, 2:黑曜貓, 3:三花貓
   ownedSkins: [0],
   senpaiLv: 1,       // Lv1..5
+  districtMode: 'auto', // 'auto' | 'mongkok' | 'tst' | 'central' | 'ssp'
   items: { tea: 2, fish: 1 },
   storySeen: { ch1Intro: false, ch2Intro: false, ch3Intro: false },
   topicStats: {}     // { [topicId]: { total: 0, wrong: 0 } }
@@ -2526,18 +2528,18 @@ const Story = (() => {
       { key: 'dj_k', name: '深夜電台 DJ・K先生', text: '「幹得好！前方就是第一章的守門巨影『狂暴百分比巨獸』，用你的計算力粉碎牠！」' }
     ],
     ch2Intro: [
-      { key: 'dj_k', name: '深夜電台 DJ・K先生', text: '「太出色了！只要再幫我收集第二街區的數學核心，大家就永遠不用再面對殘酷的公開試了……」' },
-      { key: 'senpai', name: '神秘學姐', text: '「慢著！別再聽他的廣播了！我剛才追查了電台訊號源——根本沒有甚麼救援者！」' },
+      { key: 'dj_k', name: '深夜電台 DJ・K先生', text: '「太出色了！歡迎來到尖沙咀海旁！只要再幫我收集這片海港的數學核心，大家就永遠不用再面對殘酷的公開試了……」' },
+      { key: 'senpai', name: '神秘學姐', text: '「慢著！你看前方的尖沙咀鐘樓，指針完全停頓了！我剛才追查了電台訊號源——根本沒有甚麼救援者！」' },
       { key: 'hero', name: '貓影主角', text: '「學姐，妳說甚麼？！那一直引導我的 K先生究竟是誰？」' },
       { key: 'senpai', name: '神秘學姐', text: '「『K先生』其實是全港考生逃避 DSE 壓力所凝聚出來的集體幻象大 Boss！他利用你擊敗數魔吸收能量，企圖把所有人永遠困在『不用考試的昨日黃霧』裡！」' },
-      { key: 'boss_k', name: '幻象黑幕・K先生', text: '「呵呵呵……被發現了嗎？永遠停留在放學喝凍檸茶的昨天不好嗎？為甚麼要去面對未知的分數？既然你們想醒來，就試試突破『停滯鐘樓守衛』吧！」' }
+      { key: 'boss_k', name: '幻象黑幕・K先生', text: '「呵呵呵……被發現了嗎？永遠停留在放學吹海風、喝凍檸茶的昨天不好嗎？既然你們想醒來，就試試突破鐘樓下的『停滯鐘樓守衛』吧！」' }
     ],
     ch2Boss: [
-      { key: 'boss_k', name: '幻象黑幕・K先生', text: '「時間已經停止！這尊『停滯鐘樓魔像』會將你們連同試卷一起封印！」' }
+      { key: 'boss_k', name: '幻象黑幕・K先生', text: '「鐘樓的時間已經停止！這尊『停滯鐘樓魔像』會將你們連同試卷一起封印在維港迷霧中！」' }
     ],
     ch3Intro: [
       { key: 'hero', name: '貓影主角', text: '「逃避並不能令迷霧散去！真正的勇氣，是在看清題目結構後一步步推導出答案！」' },
-      { key: 'senpai', name: '神秘學姐', text: '「說得好！前方就是最終章『破霧的黎明』。先清除最後 4 隻精銳數魔，我們一起直面 K先生的幻象核心！」' }
+      { key: 'senpai', name: '神秘學姐', text: '「說得好！我們已經抵達最終章的中環電車峽谷『破霧的黎明』。先清除最後 4 隻精銳數魔，一起直面摩天大樓盡頭的 K先生幻象核心！」' }
     ],
     ch3Boss: [
       { key: 'boss_k', name: '終極幻象核心・K先生', text: '「愚蠢的考生啊！我融合了全部數學課題的迷惘護盾——每受重創就會切換不同課題領域！在無盡公式前絕望吧！」' },
@@ -2589,8 +2591,42 @@ const Story = (() => {
 /* ============================================================================
    6. THREE.JS 3D PROCEDURAL WORLD, CHARACTER, SHADOWS & PUNICON INPUT
    ============================================================================ */
+const HK_DISTRICTS = [
+  {
+    id: 'mongkok',
+    name: '旺角霓虹女人街',
+    en: 'Mong Kok Neon Market',
+    chapHint: '第一章主場',
+    desc: '密集懸空霓虹招牌、紅頂小巴與女人街帆布排檔的經典九龍夜市'
+  },
+  {
+    id: 'tst',
+    name: '尖沙咀鐘樓海旁',
+    en: 'TST Clock Tower Promenade',
+    chapHint: '第二章主場',
+    desc: '屹立紅磚古蹟鐘樓、棕櫚樹海濱長廊與天星小輪搖曳的維港暮色'
+  },
+  {
+    id: 'central',
+    name: '中環叮叮電車路',
+    en: 'Central Tramway Canyon',
+    chapHint: '最終章主場',
+    desc: '雙層叮叮電車路軌、中銀幾何摩天大廈與復古煤氣燈交織的破曉峽谷'
+  },
+  {
+    id: 'ssp',
+    name: '深水埗鴨寮街屋邨',
+    en: 'Sham Shui Po & Rainbow Estate',
+    chapHint: '自由漫遊街區',
+    desc: '彩虹色系公共屋邨長廊、鴨寮街電子排檔、黃金電腦商場與市區紅的'
+  }
+];
+
 const World3D = (() => {
   let scene, camera, renderer, clock;
+  let envGroup = null, ambLight = null, dirLight = null;
+  let currentDistrictId = '';
+  let animatedProps = [];
   let playerGroup, playerLimbs = {}, weaponMeshGroup;
   let enemies = [];
   let npcs = [];
@@ -2630,28 +2666,104 @@ const World3D = (() => {
     return tex;
   }
 
-  function makeRoadTexture() {
+  function makeRoadTexture(style = 'mongkok') {
     const cv = document.createElement('canvas');
     cv.width = 256; cv.height = 256;
     const g = cv.getContext('2d');
-    g.fillStyle = '#1b1b1f';
-    g.fillRect(0, 0, 256, 256);
-    // Wet neon reflection speckles
-    g.fillStyle = '#25252c';
-    for (let i = 0; i < 120; i++) {
-      g.fillRect(Math.random() * 256, Math.random() * 256, 6, 6);
+
+    if (style === 'tst') {
+      // Tsim Sha Tsui Terracotta Promenade Paving + Yellow Tactile Strip
+      g.fillStyle = '#3c2422';
+      g.fillRect(0, 0, 256, 256);
+      g.strokeStyle = '#543532';
+      g.lineWidth = 3;
+      for (let y = 0; y < 256; y += 32) {
+        g.beginPath(); g.moveTo(0, y); g.lineTo(256, y); g.stroke();
+        const offset = (y / 32) % 2 === 0 ? 0 : 32;
+        for (let x = offset; x < 256; x += 64) {
+          g.beginPath(); g.moveTo(x, y); g.lineTo(x, y + 32); g.stroke();
+        }
+      }
+      g.fillStyle = '#FFE600';
+      g.fillRect(22, 0, 8, 256);
+      g.fillRect(226, 0, 8, 256);
+    } else if (style === 'central') {
+      // Central Granite Road + Silver Ding-Ding Tram Tracks & Wooden Sleepers
+      g.fillStyle = '#22252b';
+      g.fillRect(0, 0, 256, 256);
+      g.fillStyle = '#30343d';
+      for (let y = 8; y < 256; y += 24) {
+        g.fillRect(48, y, 60, 8);
+        g.fillRect(148, y, 60, 8);
+      }
+      // Dual Steel Tram Rails
+      g.fillStyle = '#94A3B8';
+      [56, 98, 156, 198].forEach(rx => g.fillRect(rx, 0, 5, 256));
+      g.fillStyle = '#FFE600';
+      g.fillRect(126, 20, 4, 90);
+      g.fillRect(126, 150, 4, 90);
+    } else if (style === 'ssp') {
+      // Sham Shui Po Market Street with Yellow Hawker Pitch Markings
+      g.fillStyle = '#1f2421';
+      g.fillRect(0, 0, 256, 256);
+      g.strokeStyle = '#FFE600';
+      g.lineWidth = 4;
+      g.strokeRect(12, 16, 46, 224);
+      g.strokeRect(198, 16, 46, 224);
+      g.fillStyle = '#FFFFFF';
+      g.fillRect(125, 30, 6, 80);
+      g.fillRect(125, 150, 6, 80);
+    } else {
+      // Mong Kok Wet Neon Asphalt
+      g.fillStyle = '#1b1b1f';
+      g.fillRect(0, 0, 256, 256);
+      g.fillStyle = '#25252c';
+      for (let i = 0; i < 120; i++) {
+        g.fillRect(Math.random() * 256, Math.random() * 256, 6, 6);
+      }
+      g.fillStyle = '#FFE600';
+      g.fillRect(14, 0, 6, 256);
+      g.fillRect(236, 0, 6, 256);
+      g.fillRect(124, 24, 8, 90);
+      g.fillRect(124, 154, 8, 90);
     }
-    // HK Yellow Road Stripes
-    g.fillStyle = '#FFE600';
-    g.fillRect(14, 0, 6, 256);
-    g.fillRect(236, 0, 6, 256);
-    g.fillRect(124, 24, 8, 90);
-    g.fillRect(124, 154, 8, 90);
+
     const tex = new THREE.CanvasTexture(cv);
     tex.wrapS = THREE.RepeatWrapping;
     tex.wrapT = THREE.RepeatWrapping;
     tex.repeat.set(1, 16);
     return tex;
+  }
+
+  function makeClockFaceTexture() {
+    const cv = document.createElement('canvas');
+    cv.width = 128; cv.height = 128;
+    const g = cv.getContext('2d');
+    g.fillStyle = '#FFFDE7';
+    g.beginPath(); g.arc(64, 64, 58, 0, Math.PI * 2); g.fill();
+    g.lineWidth = 6; g.strokeStyle = '#111111'; g.stroke();
+    g.fillStyle = '#111111';
+    for (let i = 0; i < 12; i++) {
+      const a = (i / 12) * Math.PI * 2;
+      g.fillRect(64 + Math.sin(a) * 46 - 3, 64 - Math.cos(a) * 46 - 3, 6, 6);
+    }
+    // Frozen hands near midnight (11:55)
+    g.strokeStyle = '#111111'; g.lineWidth = 5;
+    g.beginPath(); g.moveTo(64, 64); g.lineTo(52, 34); g.stroke();
+    g.strokeStyle = '#FF2A55'; g.lineWidth = 4;
+    g.beginPath(); g.moveTo(64, 64); g.lineTo(48, 22); g.stroke();
+    const tex = new THREE.CanvasTexture(cv);
+    tex.needsUpdate = true;
+    return tex;
+  }
+
+  function getActiveDistrictId() {
+    if (SaveData.districtMode && SaveData.districtMode !== 'auto') {
+      return SaveData.districtMode;
+    }
+    if (SaveData.chapter === 2) return 'tst';
+    if (SaveData.chapter >= 3) return 'central';
+    return 'mongkok';
   }
 
   function init() {
@@ -2661,7 +2773,6 @@ const World3D = (() => {
     renderer.setSize(window.innerWidth, window.innerHeight);
 
     scene = new THREE.Scene();
-    // Signature Persona 4 Golden-Yellow Mist Atmosphere
     scene.background = new THREE.Color(0x28220c);
     scene.fog = new THREE.FogExp2(0x4a3f12, 0.022);
 
@@ -2669,42 +2780,13 @@ const World3D = (() => {
     clock = new THREE.Clock();
 
     // Lighting
-    const amb = new THREE.AmbientLight(0xfff2b2, 0.72);
-    scene.add(amb);
-    const dir = new THREE.DirectionalLight(0xffe600, 0.65);
-    dir.position.set(12, 28, 15);
-    scene.add(dir);
+    ambLight = new THREE.AmbientLight(0xfff2b2, 0.72);
+    scene.add(ambLight);
+    dirLight = new THREE.DirectionalLight(0xffe600, 0.65);
+    dirLight.position.set(12, 28, 15);
+    scene.add(dirLight);
 
-    buildHKStreet();
-    buildHeroMesh();
-    buildSafeZoneNPCs();
-    window.addEventListener('resize', onResize);
-  }
-
-  function buildHKStreet() {
-    // Main Asphalt Street
-    const roadGeo = new THREE.PlaneGeometry(20, 140);
-    const roadMat = new THREE.MeshStandardMaterial({ map: makeRoadTexture(), roughness: 0.65 });
-    const road = new THREE.Mesh(roadGeo, roadMat);
-    road.rotation.x = -Math.PI / 2;
-    road.position.set(0, 0, -35);
-    scene.add(road);
-
-    // Sidewalks
-    const swGeo = new THREE.BoxGeometry(5, 0.35, 140);
-    const swMat = new THREE.MeshStandardMaterial({ color: 0x323238 });
-    const swL = new THREE.Mesh(swGeo, swMat); swL.position.set(-12.5, 0.17, -35); scene.add(swL);
-    const swR = new THREE.Mesh(swGeo, swMat); swR.position.set(12.5, 0.17, -35); scene.add(swR);
-
-    // Safe Zone Floor Boundary Line (z = 2)
-    const lineGeo = new THREE.PlaneGeometry(20, 0.8);
-    const lineMat = new THREE.MeshBasicMaterial({ color: 0xFFE600 });
-    const safeLine = new THREE.Mesh(lineGeo, lineMat);
-    safeLine.rotation.x = -Math.PI / 2;
-    safeLine.position.set(0, 0.03, 2);
-    scene.add(safeLine);
-
-    // Boss Seal Barrier Wall (z = -76, blocks player & keeps Boss anchored until chapter minions cleared)
+    // Persistent Boss Seal Barrier Wall (z = -76)
     bossBarrierMesh = new THREE.Group();
     const wallMesh = new THREE.Mesh(
       new THREE.PlaneGeometry(20, 5.2),
@@ -2726,58 +2808,432 @@ const World3D = (() => {
     bossBarrierMesh.position.set(0, 0, -76);
     scene.add(bossBarrierMesh);
 
-    // Buildings & Hong Kong Neon Signboards
-    const signs = [
+    buildHKStreet(getActiveDistrictId());
+    buildHeroMesh();
+    buildSafeZoneNPCs();
+    window.addEventListener('resize', onResize);
+  }
+
+  function clearEnvGroup() {
+    animatedProps = [];
+    if (!envGroup) return;
+    envGroup.traverse(obj => {
+      if (obj.geometry) obj.geometry.dispose();
+      if (obj.material) {
+        const mats = Array.isArray(obj.material) ? obj.material : [obj.material];
+        mats.forEach(m => {
+          if (m.map) m.map.dispose();
+          m.dispose();
+        });
+      }
+    });
+    scene.remove(envGroup);
+    envGroup = null;
+  }
+
+  // Helper: HK Red-Top Minibus / Urban Red Taxi / Double-Decker Ding-Ding Tram
+  function createHKVehicle(type) {
+    const g = new THREE.Group();
+    if (type === 'minibus') {
+      // Classic Cream & Red-Top 16/19-seater HK Minibus
+      const lower = new THREE.Mesh(new THREE.BoxGeometry(2.3, 1.2, 5.2), new THREE.MeshLambertMaterial({ color: 0xFEF3C7 }));
+      lower.position.y = 0.85;
+      const upper = new THREE.Mesh(new THREE.BoxGeometry(2.22, 0.95, 5.0), new THREE.MeshLambertMaterial({ color: 0xDC2626 }));
+      upper.position.y = 1.9;
+      const win = new THREE.Mesh(new THREE.BoxGeometry(2.26, 0.65, 4.6), new THREE.MeshBasicMaterial({ color: 0x38BDF8 }));
+      win.position.y = 1.82;
+      const destSign = new THREE.Mesh(
+        new THREE.BoxGeometry(1.5, 0.42, 0.1),
+        new THREE.MeshBasicMaterial({ map: makeNeonTexture('旺角 ⇄ 西貢', '滿座 FULL $9.5', '#FFFFFF', '#DC2626', '#1D4ED8') })
+      );
+      destSign.position.set(0, 2.1, 2.53);
+      const hlL = new THREE.Mesh(new THREE.BoxGeometry(0.35, 0.22, 0.1), new THREE.MeshBasicMaterial({ color: 0xFFE600 }));
+      const hlR = hlL.clone();
+      hlL.position.set(-0.75, 0.75, 2.61); hlR.position.set(0.75, 0.75, 2.61);
+      g.add(lower, upper, win, destSign, hlL, hlR);
+    } else if (type === 'tram') {
+      // Iconic HK Double-Decker Ding-Ding Tram (Tall & Narrow!)
+      const bodyMat = new THREE.MeshLambertMaterial({ color: 0x15803D });
+      const lower = new THREE.Mesh(new THREE.BoxGeometry(2.1, 1.9, 7.2), bodyMat);
+      lower.position.y = 1.2;
+      const upper = new THREE.Mesh(new THREE.BoxGeometry(2.05, 1.85, 7.0), bodyMat);
+      upper.position.y = 3.1;
+      const band = new THREE.Mesh(
+        new THREE.BoxGeometry(2.14, 0.55, 6.8),
+        new THREE.MeshBasicMaterial({ map: makeNeonTexture('叮叮保衛試場', 'HK TRAMWAYS 5**', '#FFE600', '#000000', '#000000') })
+      );
+      band.position.y = 2.15;
+      const winMat = new THREE.MeshBasicMaterial({ color: 0xFEF08A });
+      const w1 = new THREE.Mesh(new THREE.BoxGeometry(2.12, 0.7, 6.2), winMat); w1.position.y = 1.45;
+      const w2 = new THREE.Mesh(new THREE.BoxGeometry(2.08, 0.75, 6.2), winMat); w2.position.y = 3.25;
+      const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.05, 2.2, 6), new THREE.MeshBasicMaterial({ color: 0xCCCCCC }));
+      pole.position.set(0, 4.9, -0.5); pole.rotation.x = -0.35;
+      g.add(lower, upper, band, w1, w2, pole);
+    } else if (type === 'taxi') {
+      // Classic HK Red & Silver-Roof Urban Taxi
+      const chassis = new THREE.Mesh(new THREE.BoxGeometry(2.0, 0.8, 4.2), new THREE.MeshLambertMaterial({ color: 0xE11D48 }));
+      chassis.position.y = 0.6;
+      const cabin = new THREE.Mesh(new THREE.BoxGeometry(1.8, 0.7, 2.3), new THREE.MeshLambertMaterial({ color: 0xE2E8F0 }));
+      cabin.position.set(0, 1.35, -0.1);
+      const taxiBox = new THREE.Mesh(new THREE.BoxGeometry(0.65, 0.24, 0.25), new THREE.MeshBasicMaterial({ color: 0xFFE600 }));
+      taxiBox.position.set(0, 1.82, 0.1);
+      g.add(chassis, cabin, taxiBox);
+    }
+    return g;
+  }
+
+  function addSafeZoneBaseSignage(grp) {
+    // Safe Zone Floor Boundary Line (z = 2)
+    const safeLine = new THREE.Mesh(
+      new THREE.PlaneGeometry(20, 0.8),
+      new THREE.MeshBasicMaterial({ color: 0xFFE600 })
+    );
+    safeLine.rotation.x = -Math.PI / 2;
+    safeLine.position.set(0, 0.03, 2);
+    grp.add(safeLine);
+
+    const safeSigns = [
       { z: 18, side: -1, t: '貓記士多', sub: 'CAT STORE・凍檸茶魚蛋', bg: '#1a0800', b: '#FFE600', c: '#FFE600' },
       { z: 14, side:  1, t: '貓影學姐部', sub: 'SENPAI CLUB・羈絆支援', bg: '#0c0624', b: '#00E5FF', c: '#00E5FF' },
       { z: 7,  side: -1, t: '心魔特訓館', sub: 'WEAKNESS DOJO・雙倍金幣', bg: '#22040d', b: '#FF2A55', c: '#FF2A55' },
-      { z: 4,  side:  1, t: '深夜試場入口', sub: 'ENDLESS TOWER PORTAL', bg: '#121212', b: '#FFE600', c: '#FFFFFF' },
-      { z: -10, side: -1, t: '5** 補習天王', sub: 'DSE SUPER TUTOR', bg: '#1f1600', b: '#FFE600', c: '#FFE600' },
-      { z: -22, side:  1, t: '九龍冰室', sub: 'KOWLOON CAFE・菠蘿油', bg: '#001c14', b: '#00E676', c: '#00E676' },
-      { z: -36, side: -1, t: '旺角電器行', sub: 'MONG KOK ELECTRONICS', bg: '#1e0024', b: '#FF4081', c: '#FF80AB' },
-      { z: -50, side:  1, t: '午夜電台 K', sub: 'FM 99.9 MIST RADIO', bg: '#240000', b: '#FF2A55', c: '#FFE600' },
-      { z: -66, side: -1, t: '停滯鐘樓書局', sub: 'PAST PAPER BOOKSHOP', bg: '#001524', b: '#00E5FF', c: '#FFFFFF' },
-      { z: -80, side:  1, t: '試場終點站', sub: 'FINAL EXAM ZONE', bg: '#1f1a00', b: '#FFE600', c: '#FF2A55' }
+      { z: 4,  side:  1, t: '深夜試場入口', sub: 'ENDLESS TOWER PORTAL', bg: '#121212', b: '#FFE600', c: '#FFFFFF' }
     ];
+    safeSigns.forEach(s => addProjectingSign(grp, s));
+  }
 
-    const bldgMat = new THREE.MeshStandardMaterial({ color: 0x16161d, roughness: 0.9 });
-    for (let z = 24; z >= -92; z -= 12) {
+  function addProjectingSign(grp, s) {
+    const tex = makeNeonTexture(s.t, s.sub, s.bg, s.b, s.c);
+    const signBox = new THREE.Mesh(
+      new THREE.BoxGeometry(5.6, 2.1, 0.3),
+      new THREE.MeshBasicMaterial({ map: tex })
+    );
+    signBox.position.set(s.side * 8.2, s.y || 5.8, s.z);
+    grp.add(signBox);
+
+    const bar = new THREE.Mesh(
+      new THREE.BoxGeometry(3.2, 0.15, 0.15),
+      new THREE.MeshBasicMaterial({ color: 0x111111 })
+    );
+    bar.position.set(s.side * 10.8, s.y || 5.8, s.z);
+    grp.add(bar);
+  }
+
+  function buildHKStreet(districtId) {
+    const targetId = districtId || getActiveDistrictId();
+    clearEnvGroup();
+    currentDistrictId = targetId;
+    envGroup = new THREE.Group();
+    scene.add(envGroup);
+
+    // Main Road Surface
+    const road = new THREE.Mesh(
+      new THREE.PlaneGeometry(20, 145),
+      new THREE.MeshStandardMaterial({ map: makeRoadTexture(targetId), roughness: 0.65 })
+    );
+    road.rotation.x = -Math.PI / 2;
+    road.position.set(0, 0, -36);
+    envGroup.add(road);
+
+    // Sidewalks
+    const swColor = targetId === 'tst' ? 0x4a3531 : (targetId === 'central' ? 0x3b4048 : 0x323238);
+    const swGeo = new THREE.BoxGeometry(5, 0.35, 145);
+    const swMat = new THREE.MeshStandardMaterial({ color: swColor });
+    const swL = new THREE.Mesh(swGeo, swMat); swL.position.set(-12.5, 0.17, -36);
+    const swR = new THREE.Mesh(swGeo, swMat); swR.position.set(12.5, 0.17, -36);
+    envGroup.add(swL, swR);
+
+    // Safe Zone Buildings (Z = 24 to 4) + NPC Shop Signs
+    const safeBldgMat = new THREE.MeshStandardMaterial({ color: 0x181820, roughness: 0.9 });
+    [22, 10].forEach(z => {
       [-15.5, 15.5].forEach(bx => {
-        const h = 16 + (Math.abs(z * 7) % 12);
-        const bldg = new THREE.Mesh(new THREE.BoxGeometry(7, h, 11), bldgMat);
-        bldg.position.set(bx, h / 2, z);
-        scene.add(bldg);
+        const b = new THREE.Mesh(new THREE.BoxGeometry(7, 18, 11), safeBldgMat);
+        b.position.set(bx, 9, z);
+        envGroup.add(b);
       });
+    });
+    addSafeZoneBaseSignage(envGroup);
+
+    /* ----------------------------------------------------------------------
+       DISTRICT 1: MONG KOK NEON STREET (旺角霓虹女人街)
+       ---------------------------------------------------------------------- */
+    if (targetId === 'mongkok') {
+      scene.background.setHex(0x28220c);
+      scene.fog.color.setHex(0x4a3f12);
+      scene.fog.density = 0.021;
+      ambLight.color.setHex(0xfff2b2);
+      dirLight.color.setHex(0xffe600);
+
+      const bldgMat = new THREE.MeshStandardMaterial({ color: 0x16161d, roughness: 0.9 });
+      for (let z = -2; z >= -94; z -= 12) {
+        [-15.5, 15.5].forEach(bx => {
+          const h = 16 + (Math.abs(z * 7) % 12);
+          const bldg = new THREE.Mesh(new THREE.BoxGeometry(7, h, 11), bldgMat);
+          bldg.position.set(bx, h / 2, z);
+          envGroup.add(bldg);
+        });
+      }
+
+      const mkSigns = [
+        { z: -8,  side: -1, t: '5** 補習天王', sub: 'DSE SUPER TUTOR', bg: '#1f1600', b: '#FFE600', c: '#FFE600', y: 6.2 },
+        { z: -16, side:  1, t: '九龍冰室', sub: 'KOWLOON CAFE・菠蘿油', bg: '#001c14', b: '#00E676', c: '#00E676', y: 5.5 },
+        { z: -26, side: -1, t: '旺角大押', sub: 'MONG KOK PAWN SHOP', bg: '#260500', b: '#FF2A55', c: '#FFE600', y: 7.4 },
+        { z: -36, side:  1, t: '西洋菜電器', sub: 'SAI YEUNG CHOI AUDIO', bg: '#1e0024', b: '#FF4081', c: '#FF80AB', y: 6.0 },
+        { z: -48, side: -1, t: '金魚街水族', sub: 'GOLDFISH AQUARIUM', bg: '#001829', b: '#00E5FF', c: '#00E5FF', y: 5.6 },
+        { z: -58, side:  1, t: '午夜電台 K', sub: 'FM 99.9 MIST RADIO', bg: '#240000', b: '#FF2A55', c: '#FFE600', y: 7.2 },
+        { z: -70, side: -1, t: '女人街夜市', sub: 'LADIES MARKET STALLS', bg: '#192400', b: '#B2FF59', c: '#FFE600', y: 5.8 },
+        { z: -82, side:  1, t: '旺角試場終點', sub: 'MONG KOK BOSS ZONE', bg: '#1f1a00', b: '#FFE600', c: '#FF2A55', y: 6.4 }
+      ];
+      mkSigns.forEach(s => addProjectingSign(envGroup, s));
+
+      // Ladies' Market Green/White Hawker Stalls & Parked Red-Top Minibuses
+      const canopyColors = [0x16A34A, 0xDC2626, 0x2563EB];
+      for (let z = -12; z >= -72; z -= 20) {
+        [-10.4, 10.4].forEach((sx, i) => {
+          const stall = new THREE.Mesh(
+            new THREE.ConeGeometry(1.7, 1.1, 4),
+            new THREE.MeshLambertMaterial({ color: canopyColors[(Math.abs(z) + i) % 3] })
+          );
+          stall.position.set(sx, 2.3, z);
+          stall.rotation.y = Math.PI / 4;
+          envGroup.add(stall);
+        });
+      }
+      const bus1 = createHKVehicle('minibus');
+      bus1.position.set(-8.2, 0, -22);
+      const bus2 = createHKVehicle('minibus');
+      bus2.position.set(8.2, 0, -62); bus2.rotation.y = Math.PI;
+      envGroup.add(bus1, bus2);
     }
 
-    signs.forEach(s => {
-      const tex = makeNeonTexture(s.t, s.sub, s.bg, s.b, s.c);
-      const signMat = new THREE.MeshBasicMaterial({ map: tex });
-      const signBox = new THREE.Mesh(new THREE.BoxGeometry(5.6, 2.1, 0.3), signMat);
-      const xPos = s.side * 8.2;
-      signBox.position.set(xPos, 5.8, s.z);
-      scene.add(signBox);
+    /* ----------------------------------------------------------------------
+       DISTRICT 2: TSIM SHA TSUI CLOCK TOWER & HARBOUR PROMENADE (尖沙咀鐘樓海旁)
+       ---------------------------------------------------------------------- */
+    else if (targetId === 'tst') {
+      scene.background.setHex(0x141328);
+      scene.fog.color.setHex(0x2a2344);
+      scene.fog.density = 0.018;
+      ambLight.color.setHex(0xd8e2ff);
+      dirLight.color.setHex(0xffc400);
 
-      // Iron support bar
-      const bar = new THREE.Mesh(
-        new THREE.BoxGeometry(3.2, 0.15, 0.15),
-        new THREE.MeshBasicMaterial({ color: 0x111111 })
-      );
-      bar.position.set(s.side * 10.8, 5.8, s.z);
-      scene.add(bar);
-    });
+      // Shimmering Victoria Harbour Water on both flanks
+      const waterMat = new THREE.MeshBasicMaterial({ color: 0x091933 });
+      const waterL = new THREE.Mesh(new THREE.PlaneGeometry(60, 130), waterMat);
+      waterL.rotation.x = -Math.PI / 2; waterL.position.set(-45, -0.2, -48);
+      const waterR = new THREE.Mesh(new THREE.PlaneGeometry(60, 130), waterMat);
+      waterR.rotation.x = -Math.PI / 2; waterR.position.set(45, -0.2, -48);
+      envGroup.add(waterL, waterR);
 
-    // P4 Iconic Crooked TV Poles along street
+      // Distant Hong Kong Island Neon Skyline across the Harbour
+      const skyColors = [0x00E5FF, 0xFF2A55, 0xFFE600, 0x00E676];
+      for (let z = -6; z >= -96; z -= 11) {
+        [-34, 34].forEach((sx, idx) => {
+          const h = 18 + ((Math.abs(z * 13) + idx * 9) % 26);
+          const tower = new THREE.Mesh(new THREE.BoxGeometry(6.5, h, 7.5), new THREE.MeshLambertMaterial({ color: 0x0f172a }));
+          tower.position.set(sx, h / 2 - 1, z);
+          const crown = new THREE.Mesh(
+            new THREE.BoxGeometry(6.7, 0.7, 7.7),
+            new THREE.MeshBasicMaterial({ color: skyColors[(Math.abs(z) + idx) % 4] })
+          );
+          crown.position.set(sx, h - 1, z);
+          envGroup.add(tower, crown);
+        });
+      }
+
+      // Harbourfront Promenade Railings & Palm Trees
+      const railMat = new THREE.MeshLambertMaterial({ color: 0xE2E8F0 });
+      const trunkMat = new THREE.MeshLambertMaterial({ color: 0x78350F });
+      const leafMat = new THREE.MeshLambertMaterial({ color: 0x15803D });
+      for (let z = -4; z >= -86; z -= 14) {
+        [-10.6, 10.6].forEach(px => {
+          const post = new THREE.Mesh(new THREE.BoxGeometry(0.3, 1.2, 12), railMat);
+          post.position.set(px, 0.8, z);
+          envGroup.add(post);
+
+          // Palm Tree
+          const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.28, 5.2, 7), trunkMat);
+          trunk.position.set(px * 1.12, 2.6, z + 3);
+          envGroup.add(trunk);
+          for (let a = 0; a < 5; a++) {
+            const frond = new THREE.Mesh(new THREE.ConeGeometry(0.55, 2.4, 4), leafMat);
+            const ang = (a / 5) * Math.PI * 2;
+            frond.position.set(px * 1.12 + Math.cos(ang) * 0.9, 5.2, z + 3 + Math.sin(ang) * 0.9);
+            frond.rotation.z = -Math.cos(ang) * 1.1;
+            frond.rotation.x = Math.sin(ang) * 1.1;
+            envGroup.add(frond);
+          }
+        });
+      }
+
+      // Classic Green & White Star Ferry (天星小輪) Bobbing on Victoria Harbour!
+      [-21, 21].forEach((fx, i) => {
+        const ferry = new THREE.Group();
+        const hull = new THREE.Mesh(new THREE.BoxGeometry(4.4, 1.4, 12), new THREE.MeshLambertMaterial({ color: 0x047857 }));
+        hull.position.y = 0.6;
+        const upperDeck = new THREE.Mesh(new THREE.BoxGeometry(3.8, 1.6, 9.2), new THREE.MeshLambertMaterial({ color: 0xF8FAFC }));
+        upperDeck.position.y = 2.0;
+        const funnel = new THREE.Mesh(new THREE.CylinderGeometry(0.45, 0.5, 1.8, 10), new THREE.MeshLambertMaterial({ color: 0x047857 }));
+        funnel.position.y = 3.4;
+        const starBadge = new THREE.Mesh(new THREE.BoxGeometry(4.0, 0.45, 3.2), new THREE.MeshBasicMaterial({ color: 0xFFE600 }));
+        starBadge.position.y = 2.1;
+        ferry.add(hull, upperDeck, funnel, starBadge);
+        ferry.position.set(fx, -0.1, i === 0 ? -32 : -60);
+        envGroup.add(ferry);
+        animatedProps.push({ mesh: ferry, type: 'ferry', baseY: -0.1, phase: i * 2.1 });
+      });
+
+      // Iconic Red-Brick Tsim Sha Tsui Clock Tower (尖沙咀鐘樓) at Z = -91!
+      const clockTower = new THREE.Group();
+      const brickMat = new THREE.MeshLambertMaterial({ color: 0x991B1B });
+      const graniteMat = new THREE.MeshLambertMaterial({ color: 0xF1F5F9 });
+      const baseBlock = new THREE.Mesh(new THREE.BoxGeometry(6.8, 4.5, 6.8), brickMat);
+      baseBlock.position.y = 2.25;
+      const midShaft = new THREE.Mesh(new THREE.BoxGeometry(5.0, 14.5, 5.0), brickMat);
+      midShaft.position.y = 11.5;
+      const band1 = new THREE.Mesh(new THREE.BoxGeometry(5.4, 0.8, 5.4), graniteMat); band1.position.y = 7.5;
+      const band2 = new THREE.Mesh(new THREE.BoxGeometry(5.5, 1.1, 5.5), graniteMat); band2.position.y = 18.5;
+      const faceTex = makeClockFaceTexture();
+      const clockFace = new THREE.Mesh(new THREE.CircleGeometry(1.65, 24), new THREE.MeshBasicMaterial({ map: faceTex }));
+      clockFace.position.set(0, 15.2, 2.55);
+      const cupola = new THREE.Mesh(new THREE.CylinderGeometry(1.8, 2.2, 3.0, 8), graniteMat);
+      cupola.position.y = 20.5;
+      const dome = new THREE.Mesh(new THREE.SphereGeometry(1.85, 12, 10), brickMat);
+      dome.position.y = 22.0;
+      const spire = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.14, 4.2, 6), new THREE.MeshBasicMaterial({ color: 0xFFFFFF }));
+      spire.position.y = 24.8;
+      clockTower.add(baseBlock, midShaft, band1, band2, clockFace, cupola, dome, spire);
+      clockTower.position.set(0, 0, -93.5);
+      envGroup.add(clockTower);
+
+      addProjectingSign(envGroup, { z: -14, side: -1, t: '天星碼頭', sub: 'STAR FERRY PIER', bg: '#022c22', b: '#FFE600', c: '#FFFFFF', y: 4.8 });
+      addProjectingSign(envGroup, { z: -46, side:  1, t: '維港星光大道', sub: 'AVENUE OF STARS', bg: '#17153b', b: '#00E5FF', c: '#FFE600', y: 4.8 });
+    }
+
+    /* ----------------------------------------------------------------------
+       DISTRICT 3: CENTRAL DING-DING TRAMWAY & SKYSCRAPER CANYON (中環叮叮電車路)
+       ---------------------------------------------------------------------- */
+    else if (targetId === 'central') {
+      scene.background.setHex(0x221018);
+      scene.fog.color.setHex(0x3d1c26);
+      scene.fog.density = 0.019;
+      ambLight.color.setHex(0xffe4e6);
+      dirLight.color.setHex(0xffab00);
+
+      // Towering Glass-Curtain Skyscrapers + Bank of China Style Geometric X-Braced Towers
+      const glassMat = new THREE.MeshStandardMaterial({ color: 0x0f172a, roughness: 0.3 });
+      const xBraceMat = new THREE.MeshBasicMaterial({ color: 0x00E5FF });
+      for (let z = -4; z >= -94; z -= 14) {
+        [-16, 16].forEach((bx, idx) => {
+          const h = 26 + ((Math.abs(z * 11) + idx * 7) % 18);
+          const tower = new THREE.Mesh(new THREE.BoxGeometry(8, h, 11.5), glassMat);
+          tower.position.set(bx, h / 2, z);
+          envGroup.add(tower);
+
+          // Glowing Geometric X-Bracing (iconic BOC HK architecture!)
+          const diag1 = new THREE.Mesh(new THREE.BoxGeometry(0.2, h * 0.85, 0.25), xBraceMat);
+          diag1.position.set(bx > 0 ? bx - 4.05 : bx + 4.05, h * 0.48, z);
+          diag1.rotation.x = 0.36;
+          const diag2 = diag1.clone();
+          diag2.rotation.x = -0.36;
+          envGroup.add(diag1, diag2);
+        });
+      }
+
+      // Overhead Tram Catenary Wires
+      const wireMat = new THREE.MeshBasicMaterial({ color: 0x94A3B8 });
+      [-4.2, 4.2].forEach(wx => {
+        const wire = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.05, 130), wireMat);
+        wire.position.set(wx, 5.9, -40);
+        envGroup.add(wire);
+      });
+
+      // Double-Decker Ding-Ding Trams stationed along outer lanes
+      const tram1 = createHKVehicle('tram');
+      tram1.position.set(-7.6, 0, -24);
+      const tram2 = createHKVehicle('tram');
+      tram2.position.set(7.6, 0, -56); tram2.rotation.y = Math.PI;
+      envGroup.add(tram1, tram2);
+
+      // Central Neon & Heritage Signs
+      const cSigns = [
+        { z: -10, side: -1, t: '皇后大道中', sub: 'QUEENS ROAD CENTRAL', bg: '#0f172a', b: '#FFE600', c: '#FFFFFF', y: 6.4 },
+        { z: -28, side:  1, t: '叮叮電車總站', sub: 'DING DING TRAM DEPOT', bg: '#052e16', b: '#00E676', c: '#FFE600', y: 6.4 },
+        { z: -46, side: -1, t: '石板街洋行', sub: 'POTTINGER ST HERITAGE', bg: '#27120b', b: '#FF9100', c: '#FFFFFF', y: 6.4 },
+        { z: -68, side:  1, t: '蘭桂坊書院', sub: 'CENTRAL DSE ACADEMY', bg: '#2a081c', b: '#FF2A55', c: '#00E5FF', y: 6.4 },
+        { z: -82, side: -1, t: '破曉試場核心', sub: 'DAWN FINAL SANCTUM', bg: '#241a00', b: '#FFE600', c: '#FF2A55', y: 6.8 }
+      ];
+      cSigns.forEach(s => addProjectingSign(envGroup, s));
+    }
+
+    /* ----------------------------------------------------------------------
+       DISTRICT 4: SHAM SHUI PO APLIU STREET & RAINBOW PUBLIC ESTATE (深水埗鴨寮街屋邨)
+       ---------------------------------------------------------------------- */
+    else if (targetId === 'ssp') {
+      scene.background.setHex(0x0d1f1c);
+      scene.fog.color.setHex(0x1b3a34);
+      scene.fog.density = 0.020;
+      ambLight.color.setHex(0xd1fae5);
+      dirLight.color.setHex(0xffe600);
+
+      // Rainbow Estate Pastel Balcony Facades (致敬香港彩虹邨／南山邨色彩美學!)
+      const rainbowCols = [0xEF4444, 0xF97316, 0xFACC15, 0x22C55E, 0x06B6D4, 0x3B82F6];
+      const concreteMat = new THREE.MeshLambertMaterial({ color: 0xCBD5E1 });
+      for (let z = -4; z >= -94; z -= 14) {
+        [-16, 16].forEach((bx, sideIdx) => {
+          const estate = new THREE.Mesh(new THREE.BoxGeometry(7.5, 22, 12.5), concreteMat);
+          estate.position.set(bx, 11, z);
+          envGroup.add(estate);
+
+          // Coloured balcony stripes on each floor
+          for (let fl = 0; fl < 6; fl++) {
+            const col = rainbowCols[(fl + Math.abs(z) + sideIdx) % rainbowCols.length];
+            const bal = new THREE.Mesh(
+              new THREE.BoxGeometry(0.35, 1.4, 11.8),
+              new THREE.MeshBasicMaterial({ color: col })
+            );
+            bal.position.set(bx > 0 ? bx - 3.8 : bx + 3.8, 3.2 + fl * 3.1, z);
+            envGroup.add(bal);
+          }
+        });
+      }
+
+      // Apliu Street Electronics Hawker Tents + HK Red Urban Taxis
+      for (let z = -10; z >= -74; z -= 16) {
+        [-10.2, 10.2].forEach((tx, idx) => {
+          const tent = new THREE.Mesh(
+            new THREE.BoxGeometry(2.2, 2.3, 5.5),
+            new THREE.MeshLambertMaterial({ color: idx === 0 ? 0x059669 : 0x2563EB })
+          );
+          tent.position.set(tx, 1.15, z);
+          envGroup.add(tent);
+        });
+      }
+      const taxi1 = createHKVehicle('taxi');
+      taxi1.position.set(-8.1, 0, -34);
+      const taxi2 = createHKVehicle('taxi');
+      taxi2.position.set(8.1, 0, -66); taxi2.rotation.y = Math.PI;
+      envGroup.add(taxi1, taxi2);
+
+      const sspSigns = [
+        { z: -12, side: -1, t: '黃金電腦商場', sub: 'GOLDEN COMPUTER ARCADE', bg: '#261c00', b: '#FFE600', c: '#FFE600', y: 5.8 },
+        { z: -28, side:  1, t: '鴨寮街零件王', sub: 'APLIU ST ELECTRONICS', bg: '#022c22', b: '#00E676', c: '#FFFFFF', y: 5.8 },
+        { z: -46, side: -1, t: '公和滑豆腐花', sub: 'TOFU PUDDING & SOY MILK', bg: '#1f1206', b: '#FDE047', c: '#FFFFFF', y: 5.8 },
+        { z: -64, side:  1, t: '深水埗文具行', sub: 'STATIONERY WHOLESALE', bg: '#1e1b4b', b: '#00E5FF', c: '#FFE600', y: 5.8 },
+        { z: -80, side: -1, t: '天台屋邨試場', sub: 'ESTATE BOSS ARENA', bg: '#290710', b: '#FF2A55', c: '#FFE600', y: 6.2 }
+      ];
+      sspSigns.forEach(s => addProjectingSign(envGroup, s));
+    }
+
+    // P4 Iconic Crooked Street Poles along all districts
     const poleMat = new THREE.MeshStandardMaterial({ color: 0x222222 });
-    const tvGlowMat = new THREE.MeshBasicMaterial({ color: 0xffe600 });
+    const tvGlowMat = new THREE.MeshBasicMaterial({ color: targetId === 'central' ? 0xFFF59D : 0xffe600 });
     for (let z = 20; z >= -88; z -= 18) {
       [-9.8, 9.8].forEach(px => {
         const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.16, 8, 6), poleMat);
         pole.position.set(px, 4, z);
-        scene.add(pole);
+        envGroup.add(pole);
         const lantern = new THREE.Mesh(new THREE.BoxGeometry(0.7, 0.5, 0.7), tvGlowMat);
         lantern.position.set(px > 0 ? px - 0.6 : px + 0.6, 7.2, z);
-        scene.add(lantern);
+        envGroup.add(lantern);
       });
     }
   }
@@ -3280,12 +3736,15 @@ const World3D = (() => {
           break;
         }
       }
-    } else if (Battle.isActive()) {
-      // Dynamic Battle Camera Orbiting Arena
-      const bt = t * 0.45;
-      camera.position.set(Math.sin(bt) * 6.5, 4.2, playerGroup.position.z + 7.5);
-      camera.lookAt(playerGroup.position.x * 0.5, 1.8, playerGroup.position.z - 2.5);
     }
+
+    // Animate District Props (e.g. Star Ferry bobbing on Victoria Harbour)
+    animatedProps.forEach(p => {
+      if (p.type === 'ferry') {
+        p.mesh.position.y = p.baseY + Math.sin(t * 1.8 + p.phase) * 0.22;
+        p.mesh.rotation.z = Math.sin(t * 1.4 + p.phase) * 0.04;
+      }
+    });
 
     // Animate NPCs & Project 3D Floating Labels
     npcs.forEach(n => {
@@ -3330,6 +3789,9 @@ const World3D = (() => {
     init,
     update,
     onResize,
+    buildHKStreet,
+    getActiveDistrictId,
+    getCurrentDistrictId: () => currentDistrictId,
     buildHeroMesh,
     rebuildWeaponVisual,
     spawnStreetEnemies,
@@ -4436,6 +4898,57 @@ const UI = (() => {
     toast('✅ 課題與限時設定已立即生效！');
   }
 
+  /* --- Hong Kong District Switcher Modal (🚇 街景漫遊) --- */
+  function openDistrictModal() {
+    AudioSys.sfx.click();
+    const curMode = SaveData.districtMode || 'auto';
+    const activeId = World3D.getActiveDistrictId();
+    const activeInfo = HK_DISTRICTS.find(d => d.id === activeId) || HK_DISTRICTS[0];
+
+    let html = `
+      <div style="background:#171717;border-left:4px solid var(--p4-yellow);padding:10px 12px;font-size:13px;">
+        📍 目前所在香港街景：<b style="color:var(--p4-yellow);">${activeInfo.name} (${activeInfo.en})</b><br>
+        預設會隨第 1～3 章劇情自動切換場景，你亦可以隨時手動揀選心水香港地區漫遊打怪！
+      </div>
+      <div class="shop-item" style="border-color:${curMode === 'auto' ? 'var(--p4-yellow)' : '#333'};">
+        <div class="shop-item-info">
+          <h4>🎬 自動跟隨主線章節（推薦）</h4>
+          <p>第1章：旺角女人街 ➜ 第2章：尖沙咀鐘樓海旁 ➜ 最終章：中環叮叮電車路</p>
+        </div>
+        <button class="p4-btn ${curMode === 'auto' ? 'secondary' : ''}" ${curMode === 'auto' ? 'disabled' : ''}
+          onclick="UI.selectDistrict('auto')"><span>${curMode === 'auto' ? '使用中' : '套用自動'}</span></button>
+      </div>
+    `;
+
+    HK_DISTRICTS.forEach(d => {
+      const selected = curMode === d.id;
+      html += `
+        <div class="shop-item" style="border-color:${selected ? 'var(--p4-yellow)' : '#333'};">
+          <div class="shop-item-info">
+            <h4>🚇 ${d.name} <span style="font-size:11px;color:var(--p4-cyan);">[${d.chapHint}]</span></h4>
+            <p>${d.desc}</p>
+          </div>
+          <button class="p4-btn ${selected ? 'secondary' : ''}" ${selected ? 'disabled' : ''}
+            onclick="UI.selectDistrict('${d.id}')"><span>${selected ? '漫遊中' : '切換街景'}</span></button>
+        </div>
+      `;
+    });
+
+    openModal('🚇 香港特色街景漫遊切換', html);
+  }
+
+  function selectDistrict(mode) {
+    SaveData.districtMode = mode;
+    saveGame();
+    const targetId = World3D.getActiveDistrictId();
+    World3D.buildHKStreet(targetId);
+    Game.updateHUD();
+    AudioSys.sfx.levelUp();
+    closeModal();
+    const dInfo = HK_DISTRICTS.find(d => d.id === targetId) || HK_DISTRICTS[0];
+    toast(`🚇 已切換香港街景：${dInfo.name}！`);
+  }
+
   /* --- Reset Save Confirmation Modal (Zero alert/confirm) --- */
   function openResetConfirm() {
     AudioSys.sfx.click();
@@ -4479,6 +4992,8 @@ const UI = (() => {
     updateGeneratedUrl,
     copyShareUrl,
     applyTeacherSettings,
+    openDistrictModal,
+    selectDistrict,
     openResetConfirm,
     confirmResetSave
   };
@@ -4510,6 +5025,7 @@ const Game = (() => {
     state = 'explore';
     AudioSys.startBGM('explore');
 
+    World3D.buildHKStreet(World3D.getActiveDistrictId());
     World3D.buildHeroMesh();
     World3D.setPlayerPos(0, 16, Math.PI);
     World3D.spawnStreetEnemies();
@@ -4576,11 +5092,12 @@ const Game = (() => {
       2: '第二章：停滯的鐘樓',
       3: '最終章：破霧的黎明'
     };
+    const dObj = HK_DISTRICTS.find(d => d.id === World3D.getActiveDistrictId()) || HK_DISTRICTS[0];
     const qEl = document.getElementById('hud-quest');
     if (SaveData.chapKills < req) {
-      qEl.textContent = `${chapTitles[SaveData.chapter]} — 淨化街頭數魔 (${SaveData.chapKills}/${req})`;
+      qEl.textContent = `📍${dObj.name}｜${chapTitles[SaveData.chapter]} (${SaveData.chapKills}/${req})`;
     } else {
-      qEl.textContent = `${chapTitles[SaveData.chapter]} — 前往街道最深處擊敗章節首領！`;
+      qEl.textContent = `📍${dObj.name}｜前往街道最深處擊敗章節首領！`;
     }
   }
 
@@ -4716,6 +5233,7 @@ const Game = (() => {
       SaveData.hp = SaveData.maxHp;
       SaveData.sp = SaveData.maxSp;
       saveGame();
+      World3D.buildHKStreet(World3D.getActiveDistrictId());
       World3D.setPlayerPos(0, 14, Math.PI);
       World3D.spawnStreetEnemies();
       updateHUD();
@@ -4727,6 +5245,7 @@ const Game = (() => {
       SaveData.hp = SaveData.maxHp;
       SaveData.sp = SaveData.maxSp;
       saveGame();
+      World3D.buildHKStreet(World3D.getActiveDistrictId());
       World3D.setPlayerPos(0, 14, Math.PI);
       World3D.spawnStreetEnemies();
       updateHUD();
@@ -4739,6 +5258,7 @@ const Game = (() => {
       SaveData.hp = SaveData.maxHp;
       SaveData.sp = SaveData.maxSp;
       saveGame();
+      World3D.buildHKStreet(World3D.getActiveDistrictId());
       World3D.setPlayerPos(0, 15, Math.PI);
       World3D.spawnStreetEnemies();
       updateHUD();
