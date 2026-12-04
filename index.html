@@ -88,6 +88,55 @@
     clip-path: polygon(0 0, 95% 0, 100% 100%, 5% 100%);
     box-shadow: 3px 3px 0 var(--p4-yellow);
   }
+  .chest-label {
+    position: absolute;
+    transform: translate(-50%, -100%);
+    background: #0F172A;
+    color: var(--p4-cyan);
+    border: 2px solid var(--p4-cyan);
+    padding: 2px 8px;
+    font-size: 11.5px;
+    font-weight: 900;
+    white-space: nowrap;
+    clip-path: polygon(6% 0, 100% 0, 94% 100%, 0% 100%);
+    box-shadow: 3px 3px 0 rgba(0,0,0,0.85);
+    pointer-events: none;
+  }
+  .chest-label.golden {
+    background: #291800;
+    color: var(--p4-yellow);
+    border-color: var(--p4-yellow);
+    box-shadow: 3px 3px 0 var(--p4-red);
+  }
+
+  /* Mini-Map Radar */
+  .minimap-wrap {
+    background: rgba(10, 10, 10, 0.88);
+    border: 2px solid var(--p4-yellow);
+    padding: 4px;
+    transform: skewX(-6deg);
+    box-shadow: 4px 4px 0 rgba(0,0,0,0.85);
+    width: fit-content;
+  }
+  #minimap-canvas {
+    display: block;
+    width: 116px;
+    height: 132px;
+  }
+  .minimap-legend {
+    font-size: 9.5px;
+    font-weight: 800;
+    color: #ddd;
+    text-align: center;
+    margin-top: 2px;
+    letter-spacing: 0.5px;
+  }
+  @media (max-width: 520px) {
+    #minimap-canvas {
+      width: 92px;
+      height: 106px;
+    }
+  }
 
   /* P4 Skewed UI Utilities */
   .p4-box {
@@ -1059,18 +1108,23 @@
     <div id="hud-quest" class="quest-banner">
       第一章：前往迷霧街區淨化數魔 (0/3)
     </div>
+    <div class="minimap-wrap">
+      <canvas id="minimap-canvas" width="116" height="132"></canvas>
+      <div class="minimap-legend">🟦普通箱 🟨金箱 🟥數魔</div>
+    </div>
   </div>
 
   <div class="hud-top-right">
-    <button class="icon-btn" onclick="UI.openDistrictModal()" title="切換香港地區街景">🚇 街景</button>
-    <button class="icon-btn" onclick="Game.healAtSafeZone()" title="返回安全區商店街">🏠 安全區</button>
+    <button class="icon-btn" onclick="UI.openDistrictModal()" title="切換香港或世界各國場景">🌍 地圖/國家</button>
+    <button class="icon-btn" onclick="UI.respawnChestsManual()" title="重新刷新街區寶箱">🎁 刷新寶箱</button>
+    <button class="icon-btn" onclick="Game.healAtSafeZone()" title="返回安全區廣場">🏠 安全區</button>
     <button class="icon-btn" onclick="UI.openStatsModal()">📊 錯題統計</button>
     <button class="icon-btn" onclick="AudioSys.toggleMute()" id="hud-bgm-btn">🔊 音樂</button>
     <button class="icon-btn" onclick="Game.backToTitle()">⏏ 標題</button>
   </div>
 
   <div class="hud-bottom-left-hint">
-    💡 <b>先制秘訣</b>：趁怪物未撞上你前按「揮砍」擊中牠，可獲雙倍首擊傷害！
+    💡 <b>探索秘訣</b>：穿梭東西橫巷尋找📦普通寶箱（直接開）與👑金色寶箱（限1次答題開大獎）！
   </div>
 
   <div class="hud-bottom-right">
@@ -1193,15 +1247,6 @@
       <div class="fb-steps" id="fb-steps"></div>
       <div style="text-align:right;">
         <button class="p4-btn" onclick="Battle.afterFeedbackContinue()"><span>Continue 繼續回合 ▶</span></button>
-      </div>
-    </div>
-
-    <!-- Step 3: Solution & Damage Feedback -->
-    <div id="battle-feedback-panel">
-      <div class="fb-title" id="fb-title">❌ 答錯了！受到數魔反擊！</div>
-      <div class="fb-steps" id="fb-steps"></div>
-      <div style="text-align:right;">
-        <button class="p4-btn" onclick="Battle.afterFeedbackContinue()"><span>繼續回合 ▶</span></button>
       </div>
     </div>
   </div>
@@ -3054,36 +3099,72 @@ const Story = (() => {
 })();
 
 /* ============================================================================
-   6. THREE.JS 3D PROCEDURAL WORLD, CHARACTER, SHADOWS & PUNICON INPUT
+   6. THREE.JS 3D PROCEDURAL WORLD, MULTI-STREET MAP, CHESTS & WORLD SCENES
    ============================================================================ */
 const HK_DISTRICTS = [
   {
     id: 'mongkok',
-    name: '旺角霓虹女人街',
-    en: 'Mong Kok Neon Market',
+    region: '🇭🇰 香港 Hong Kong',
+    name: '旺角霓虹夜市城區',
+    en: 'Mong Kok Neon District',
     chapHint: '第一章主場',
-    desc: '密集懸空霓虹招牌、紅頂小巴與女人街帆布排檔的經典九龍夜市'
+    desc: '縱橫交錯的懸空霓虹招牌、紅頂小巴與女人街帆布排檔構成的不夜街區'
   },
   {
     id: 'tst',
-    name: '尖沙咀鐘樓海旁',
-    en: 'TST Clock Tower Promenade',
+    region: '🇭🇰 香港 Hong Kong',
+    name: '尖沙咀鐘樓維港廣場',
+    en: 'TST Clock Tower Harbour',
     chapHint: '第二章主場',
-    desc: '屹立紅磚古蹟鐘樓、棕櫚樹海濱長廊與天星小輪搖曳的維港暮色'
+    desc: '紅磚古蹟鐘樓、海濱棕櫚大道、維港摩天夜景與天星小輪搖曳的海港城區'
   },
   {
     id: 'central',
-    name: '中環叮叮電車路',
+    region: '🇭🇰 香港 Hong Kong',
+    name: '中環叮叮摩天峽谷',
     en: 'Central Tramway Canyon',
     chapHint: '最終章主場',
-    desc: '雙層叮叮電車路軌、中銀幾何摩天大廈與復古煤氣燈交織的破曉峽谷'
+    desc: '雙層叮叮電車軌、中銀幾何摩天大樓群與石板橫巷交織的金融核心'
   },
   {
     id: 'ssp',
-    name: '深水埗鴨寮街屋邨',
+    region: '🇭🇰 香港 Hong Kong',
+    name: '深水埗彩虹屋邨市集',
     en: 'Sham Shui Po & Rainbow Estate',
-    chapHint: '自由漫遊街區',
-    desc: '彩虹色系公共屋邨長廊、鴨寮街電子排檔、黃金電腦商場與市區紅的'
+    chapHint: '香港特色漫遊',
+    desc: '七彩公共屋邨長廊、鴨寮街電子排檔、黃金電腦商場與市區紅的街區'
+  },
+  {
+    id: 'tokyo',
+    region: '🇯🇵 日本 Japan',
+    name: '東京澀谷與千本鳥居巷',
+    en: 'Tokyo Shibuya & Torii Alleys',
+    chapHint: '國際場景・日本',
+    desc: '澀谷斜角斑馬線廣場、日系動漫霓虹街、櫻花樹道、赤紅鳥居橫巷與東京鐵塔'
+  },
+  {
+    id: 'london',
+    region: '🇬🇧 英國 UK',
+    name: '倫敦大笨鐘泰晤士霧都',
+    en: 'London Big Ben & Westminster',
+    chapHint: '國際場景・英國',
+    desc: '屹立大笨鐘鐘塔、紅色雙層巴士、經典紅電話亭、石板大道與英倫煤氣街燈'
+  },
+  {
+    id: 'paris',
+    region: '🇫🇷 法國 France',
+    name: '巴黎鐵塔香榭麗舍大道',
+    en: 'Paris Eiffel & Champs-Élysées',
+    chapHint: '國際場景・法國',
+    desc: '暮色艾菲爾鐵塔、凱旋門中央廣場、奧斯曼典雅建築群與街角露天咖啡座'
+  },
+  {
+    id: 'nyc',
+    region: '🇺🇸 美國 USA',
+    name: '紐約時代廣場百老匯',
+    en: 'New York Times Square',
+    chapHint: '國際場景・美國',
+    desc: '巨型百老匯霓虹螢幕摩天樓、黃色計程車隊、自由神像廣場與曼哈頓格狀橫街'
   }
 ];
 
@@ -3095,13 +3176,67 @@ const World3D = (() => {
   let playerGroup, playerLimbs = {}, weaponMeshGroup;
   let enemies = [];
   let npcs = [];
+  let chests = [];
   let slashEffectMesh = null;
   let slashAnimTimer = 0;
   let bossBarrierMesh = null;
   let barrierToastCooldown = 0;
 
-  // Street boundaries: Z from +26 (Safe Zone South) to -95 (Mist Zone North), X from -9.5 to +9.5
-  const BOUNDS = { minX: -9.2, maxX: 9.2, minZ: -92, maxZ: 25 };
+  // Expanded Open-Grid City Map!
+  // 3 North-South Avenues (West X:-31, Center X:0, East X:+31) + Cross Streets & Central Landmark Plaza!
+  const BOUNDS = { minX: -40, maxX: 40, minZ: -93, maxZ: 26 };
+
+  // Solid City Building Blocks creating real streets, intersections, corners & side-alleys
+  const CITY_BLOCKS = [
+    // South-West & South-East Blocks (between Safe Zone/Cross St 1 and Midtown Plaza)
+    { minX: -23.5, maxX: -10.5, minZ: -30.5, maxZ: -15.5, h: 19 },
+    { minX:  10.5, maxX:  23.5, minZ: -30.5, maxZ: -15.5, h: 21 },
+    // North-West & North-East Blocks (between Midtown Plaza and North Cross St)
+    { minX: -23.5, maxX: -10.5, minZ: -62.5, maxZ: -47.5, h: 22 },
+    { minX:  10.5, maxX:  23.5, minZ: -62.5, maxZ: -47.5, h: 20 },
+    // Boss Sanctum Side Walls (channeling into the North Boss Arena Z < -75)
+    { minX: -42.0, maxX: -15.5, minZ: -95.0, maxZ: -74.5, h: 24 },
+    { minX:  15.5, maxX:  42.0, minZ: -95.0, maxZ: -74.5, h: 24 },
+    // Safe Zone Flank Courtyards (Z > 4)
+    { minX: -42.0, maxX: -20.5, minZ:  4.5,  maxZ:  28.0, h: 18 },
+    { minX:  20.5, maxX:  42.0, minZ:  4.5,  maxZ:  28.0, h: 18 }
+  ];
+
+  // Resolve Circle vs AABB City Block Collisions smoothly (allows sliding along walls!)
+  function resolveCityCollision(x, z, radius = 0.85, blockBossZone = false) {
+    let cx = Math.max(BOUNDS.minX, Math.min(BOUNDS.maxX, x));
+    let cz = Math.max(blockBossZone ? -74.2 : BOUNDS.minZ, Math.min(BOUNDS.maxZ, z));
+
+    for (let i = 0; i < CITY_BLOCKS.length; i++) {
+      const b = CITY_BLOCKS[i];
+      const closestX = Math.max(b.minX, Math.min(cx, b.maxX));
+      const closestZ = Math.max(b.minZ, Math.min(cz, b.maxZ));
+      const dx = cx - closestX;
+      const dz = cz - closestZ;
+      const distSq = dx * dx + dz * dz;
+
+      if (distSq < radius * radius) {
+        if (distSq > 1e-6) {
+          const dist = Math.sqrt(distSq);
+          const overlap = radius - dist;
+          cx += (dx / dist) * overlap;
+          cz += (dz / dist) * overlap;
+        } else {
+          // Inside block fallback: push out via nearest edge
+          const dLeft = Math.abs(cx - b.minX);
+          const dRight = Math.abs(b.maxX - cx);
+          const dBottom = Math.abs(cz - b.minZ);
+          const dTop = Math.abs(b.maxZ - cz);
+          const minD = Math.min(dLeft, dRight, dBottom, dTop);
+          if (minD === dLeft) cx = b.minX - radius;
+          else if (minD === dRight) cx = b.maxX + radius;
+          else if (minD === dBottom) cz = b.minZ - radius;
+          else cz = b.maxZ + radius;
+        }
+      }
+    }
+    return { x: cx, z: cz };
+  }
 
   function makeNeonTexture(text, subText, bgHex, borderHex, textHex) {
     const cv = document.createElement('canvas');
@@ -3117,12 +3252,12 @@ const World3D = (() => {
     g.strokeRect(20, 20, 472, 152);
 
     g.fillStyle = textHex;
-    g.font = '900 68px "PingFang HK", "Microsoft JhengHei", sans-serif';
+    g.font = '900 64px "PingFang HK", "Microsoft JhengHei", sans-serif';
     g.textAlign = 'center';
     g.shadowColor = borderHex;
     g.shadowBlur = 18;
     g.fillText(text, 256, 102);
-    g.font = '800 30px sans-serif';
+    g.font = '800 29px sans-serif';
     g.fillStyle = '#FFFFFF';
     g.fillText(subText, 256, 150);
 
@@ -3136,11 +3271,11 @@ const World3D = (() => {
     cv.width = 256; cv.height = 256;
     const g = cv.getContext('2d');
 
-    if (style === 'tst') {
-      // Tsim Sha Tsui Terracotta Promenade Paving + Yellow Tactile Strip
-      g.fillStyle = '#3c2422';
+    if (style === 'tst' || style === 'paris') {
+      // Promenade / European Boulevard Stone Paving
+      g.fillStyle = style === 'paris' ? '#36333d' : '#3c2422';
       g.fillRect(0, 0, 256, 256);
-      g.strokeStyle = '#543532';
+      g.strokeStyle = style === 'paris' ? '#4c4757' : '#543532';
       g.lineWidth = 3;
       for (let y = 0; y < 256; y += 32) {
         g.beginPath(); g.moveTo(0, y); g.lineTo(256, y); g.stroke();
@@ -3150,53 +3285,57 @@ const World3D = (() => {
         }
       }
       g.fillStyle = '#FFE600';
-      g.fillRect(22, 0, 8, 256);
-      g.fillRect(226, 0, 8, 256);
+      g.fillRect(124, 20, 6, 85);
+      g.fillRect(124, 150, 6, 85);
     } else if (style === 'central') {
-      // Central Granite Road + Silver Ding-Ding Tram Tracks & Wooden Sleepers
       g.fillStyle = '#22252b';
       g.fillRect(0, 0, 256, 256);
-      g.fillStyle = '#30343d';
-      for (let y = 8; y < 256; y += 24) {
-        g.fillRect(48, y, 60, 8);
-        g.fillRect(148, y, 60, 8);
-      }
-      // Dual Steel Tram Rails
       g.fillStyle = '#94A3B8';
-      [56, 98, 156, 198].forEach(rx => g.fillRect(rx, 0, 5, 256));
+      [84, 114, 142, 172].forEach(rx => g.fillRect(rx, 0, 4, 256));
       g.fillStyle = '#FFE600';
       g.fillRect(126, 20, 4, 90);
       g.fillRect(126, 150, 4, 90);
-    } else if (style === 'ssp') {
-      // Sham Shui Po Market Street with Yellow Hawker Pitch Markings
-      g.fillStyle = '#1f2421';
+    } else if (style === 'tokyo') {
+      // Shibuya Crisp Dark Asphalt with White Zebra Crosswalk Lines
+      g.fillStyle = '#1c1f26';
       g.fillRect(0, 0, 256, 256);
-      g.strokeStyle = '#FFE600';
-      g.lineWidth = 4;
-      g.strokeRect(12, 16, 46, 224);
-      g.strokeRect(198, 16, 46, 224);
-      g.fillStyle = '#FFFFFF';
-      g.fillRect(125, 30, 6, 80);
-      g.fillRect(125, 150, 6, 80);
-    } else {
-      // Mong Kok Wet Neon Asphalt
-      g.fillStyle = '#1b1b1f';
-      g.fillRect(0, 0, 256, 256);
-      g.fillStyle = '#25252c';
-      for (let i = 0; i < 120; i++) {
-        g.fillRect(Math.random() * 256, Math.random() * 256, 6, 6);
+      g.fillStyle = 'rgba(255,255,255,0.82)';
+      for (let x = 24; x < 232; x += 28) {
+        g.fillRect(x, 10, 14, 48);
       }
       g.fillStyle = '#FFE600';
-      g.fillRect(14, 0, 6, 256);
-      g.fillRect(236, 0, 6, 256);
-      g.fillRect(124, 24, 8, 90);
-      g.fillRect(124, 154, 8, 90);
+      g.fillRect(125, 90, 6, 70);
+      g.fillRect(125, 185, 6, 55);
+    } else if (style === 'london') {
+      // Victorian Cobblestone + Double Yellow Kerb Lines
+      g.fillStyle = '#252830';
+      g.fillRect(0, 0, 256, 256);
+      g.strokeStyle = '#363b47';
+      g.lineWidth = 2;
+      for (let y = 0; y < 256; y += 16) {
+        for (let x = 0; x < 256; x += 24) {
+          g.strokeRect(x, y, 24, 16);
+        }
+      }
+      g.fillStyle = '#FACC15';
+      g.fillRect(10, 0, 4, 256); g.fillRect(18, 0, 4, 256);
+      g.fillRect(234, 0, 4, 256); g.fillRect(242, 0, 4, 256);
+    } else {
+      // Mong Kok / SSP / NYC Urban Asphalt Grid
+      g.fillStyle = '#1b1b20';
+      g.fillRect(0, 0, 256, 256);
+      g.strokeStyle = 'rgba(255, 230, 0, 0.32)';
+      g.lineWidth = 4;
+      g.strokeRect(4, 4, 248, 248);
+      g.fillStyle = '#FFE600';
+      g.fillRect(124, 24, 8, 86);
+      g.fillRect(124, 150, 8, 86);
     }
 
     const tex = new THREE.CanvasTexture(cv);
     tex.wrapS = THREE.RepeatWrapping;
     tex.wrapT = THREE.RepeatWrapping;
-    tex.repeat.set(1, 16);
+    tex.repeat.set(5, 7);
     return tex;
   }
 
@@ -3212,7 +3351,6 @@ const World3D = (() => {
       const a = (i / 12) * Math.PI * 2;
       g.fillRect(64 + Math.sin(a) * 46 - 3, 64 - Math.cos(a) * 46 - 3, 6, 6);
     }
-    // Frozen hands near midnight (11:55)
     g.strokeStyle = '#111111'; g.lineWidth = 5;
     g.beginPath(); g.moveTo(64, 64); g.lineTo(52, 34); g.stroke();
     g.strokeStyle = '#FF2A55'; g.lineWidth = 4;
@@ -3239,43 +3377,43 @@ const World3D = (() => {
 
     scene = new THREE.Scene();
     scene.background = new THREE.Color(0x28220c);
-    scene.fog = new THREE.FogExp2(0x4a3f12, 0.022);
+    scene.fog = new THREE.FogExp2(0x4a3f12, 0.014);
 
-    camera = new THREE.PerspectiveCamera(52, window.innerWidth / window.innerHeight, 0.1, 180);
+    camera = new THREE.PerspectiveCamera(54, window.innerWidth / window.innerHeight, 0.1, 220);
     clock = new THREE.Clock();
 
-    // Lighting
-    ambLight = new THREE.AmbientLight(0xfff2b2, 0.72);
+    ambLight = new THREE.AmbientLight(0xfff2b2, 0.76);
     scene.add(ambLight);
-    dirLight = new THREE.DirectionalLight(0xffe600, 0.65);
-    dirLight.position.set(12, 28, 15);
+    dirLight = new THREE.DirectionalLight(0xffe600, 0.68);
+    dirLight.position.set(18, 36, 20);
     scene.add(dirLight);
 
-    // Persistent Boss Seal Barrier Wall (z = -76)
+    // Boss Seal Barrier across the Boss Sanctum Entrance (X: -15.5..15.5, Z = -75)
     bossBarrierMesh = new THREE.Group();
     const wallMesh = new THREE.Mesh(
-      new THREE.PlaneGeometry(20, 5.2),
-      new THREE.MeshBasicMaterial({ color: 0xFF2A55, transparent: true, opacity: 0.26, side: THREE.DoubleSide })
+      new THREE.PlaneGeometry(31, 5.5),
+      new THREE.MeshBasicMaterial({ color: 0xFF2A55, transparent: true, opacity: 0.28, side: THREE.DoubleSide })
     );
-    wallMesh.position.y = 2.6;
+    wallMesh.position.y = 2.75;
     const topBeam = new THREE.Mesh(
-      new THREE.BoxGeometry(20, 0.18, 0.18),
+      new THREE.BoxGeometry(31, 0.2, 0.2),
       new THREE.MeshBasicMaterial({ color: 0xFFE600 })
     );
-    topBeam.position.y = 5.2;
+    topBeam.position.y = 5.5;
     const floorBeam = new THREE.Mesh(
-      new THREE.PlaneGeometry(20, 0.65),
+      new THREE.PlaneGeometry(31, 0.75),
       new THREE.MeshBasicMaterial({ color: 0xFF2A55, side: THREE.DoubleSide })
     );
     floorBeam.rotation.x = -Math.PI / 2;
-    floorBeam.position.y = 0.04;
+    floorBeam.position.y = 0.05;
     bossBarrierMesh.add(wallMesh, topBeam, floorBeam);
-    bossBarrierMesh.position.set(0, 0, -76);
+    bossBarrierMesh.position.set(0, 0, -75);
     scene.add(bossBarrierMesh);
 
     buildHKStreet(getActiveDistrictId());
     buildHeroMesh();
     buildSafeZoneNPCs();
+    spawnTreasureChests();
     window.addEventListener('resize', onResize);
   }
 
@@ -3296,93 +3434,66 @@ const World3D = (() => {
     envGroup = null;
   }
 
-  // Helper: HK Red-Top Minibus / Urban Red Taxi / Double-Decker Ding-Ding Tram
-  function createHKVehicle(type) {
+  // Vehicles for Hong Kong & International Scenes
+  function createWorldVehicle(type) {
     const g = new THREE.Group();
     if (type === 'minibus') {
-      // Classic Cream & Red-Top 16/19-seater HK Minibus
       const lower = new THREE.Mesh(new THREE.BoxGeometry(2.3, 1.2, 5.2), new THREE.MeshLambertMaterial({ color: 0xFEF3C7 }));
       lower.position.y = 0.85;
       const upper = new THREE.Mesh(new THREE.BoxGeometry(2.22, 0.95, 5.0), new THREE.MeshLambertMaterial({ color: 0xDC2626 }));
       upper.position.y = 1.9;
       const win = new THREE.Mesh(new THREE.BoxGeometry(2.26, 0.65, 4.6), new THREE.MeshBasicMaterial({ color: 0x38BDF8 }));
       win.position.y = 1.82;
-      const destSign = new THREE.Mesh(
-        new THREE.BoxGeometry(1.5, 0.42, 0.1),
-        new THREE.MeshBasicMaterial({ map: makeNeonTexture('旺角 ⇄ 西貢', '滿座 FULL $9.5', '#FFFFFF', '#DC2626', '#1D4ED8') })
-      );
-      destSign.position.set(0, 2.1, 2.53);
-      const hlL = new THREE.Mesh(new THREE.BoxGeometry(0.35, 0.22, 0.1), new THREE.MeshBasicMaterial({ color: 0xFFE600 }));
-      const hlR = hlL.clone();
-      hlL.position.set(-0.75, 0.75, 2.61); hlR.position.set(0.75, 0.75, 2.61);
-      g.add(lower, upper, win, destSign, hlL, hlR);
-    } else if (type === 'tram') {
-      // Iconic HK Double-Decker Ding-Ding Tram (Tall & Narrow!)
-      const bodyMat = new THREE.MeshLambertMaterial({ color: 0x15803D });
-      const lower = new THREE.Mesh(new THREE.BoxGeometry(2.1, 1.9, 7.2), bodyMat);
+      g.add(lower, upper, win);
+    } else if (type === 'tram' || type === 'london_bus') {
+      const isLondon = type === 'london_bus';
+      const bodyMat = new THREE.MeshLambertMaterial({ color: isLondon ? 0xDC2626 : 0x15803D });
+      const lower = new THREE.Mesh(new THREE.BoxGeometry(2.2, 1.9, 7.2), bodyMat);
       lower.position.y = 1.2;
-      const upper = new THREE.Mesh(new THREE.BoxGeometry(2.05, 1.85, 7.0), bodyMat);
+      const upper = new THREE.Mesh(new THREE.BoxGeometry(2.15, 1.85, 7.0), bodyMat);
       upper.position.y = 3.1;
       const band = new THREE.Mesh(
-        new THREE.BoxGeometry(2.14, 0.55, 6.8),
-        new THREE.MeshBasicMaterial({ map: makeNeonTexture('叮叮保衛試場', 'HK TRAMWAYS 5**', '#FFE600', '#000000', '#000000') })
+        new THREE.BoxGeometry(2.24, 0.55, 6.8),
+        new THREE.MeshBasicMaterial({
+          map: makeNeonTexture(
+            isLondon ? 'WESTMINSTER 159' : '叮叮保衛試場',
+            isLondon ? 'LONDON TRANSPORT' : 'HK TRAMWAYS 5**',
+            isLondon ? '#FFFFFF' : '#FFE600',
+            '#000000',
+            isLondon ? '#DC2626' : '#000000'
+          )
+        })
       );
       band.position.y = 2.15;
       const winMat = new THREE.MeshBasicMaterial({ color: 0xFEF08A });
-      const w1 = new THREE.Mesh(new THREE.BoxGeometry(2.12, 0.7, 6.2), winMat); w1.position.y = 1.45;
-      const w2 = new THREE.Mesh(new THREE.BoxGeometry(2.08, 0.75, 6.2), winMat); w2.position.y = 3.25;
-      const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.05, 2.2, 6), new THREE.MeshBasicMaterial({ color: 0xCCCCCC }));
-      pole.position.set(0, 4.9, -0.5); pole.rotation.x = -0.35;
-      g.add(lower, upper, band, w1, w2, pole);
-    } else if (type === 'taxi') {
-      // Classic HK Red & Silver-Roof Urban Taxi
-      const chassis = new THREE.Mesh(new THREE.BoxGeometry(2.0, 0.8, 4.2), new THREE.MeshLambertMaterial({ color: 0xE11D48 }));
+      const w1 = new THREE.Mesh(new THREE.BoxGeometry(2.22, 0.7, 6.2), winMat); w1.position.y = 1.45;
+      const w2 = new THREE.Mesh(new THREE.BoxGeometry(2.18, 0.75, 6.2), winMat); w2.position.y = 3.25;
+      g.add(lower, upper, band, w1, w2);
+    } else if (type === 'taxi' || type === 'nyc_cab') {
+      const isNYC = type === 'nyc_cab';
+      const chassis = new THREE.Mesh(new THREE.BoxGeometry(2.0, 0.8, 4.2), new THREE.MeshLambertMaterial({ color: isNYC ? 0xFACC15 : 0xE11D48 }));
       chassis.position.y = 0.6;
-      const cabin = new THREE.Mesh(new THREE.BoxGeometry(1.8, 0.7, 2.3), new THREE.MeshLambertMaterial({ color: 0xE2E8F0 }));
+      const cabin = new THREE.Mesh(new THREE.BoxGeometry(1.8, 0.7, 2.3), new THREE.MeshLambertMaterial({ color: isNYC ? 0xFACC15 : 0xE2E8F0 }));
       cabin.position.set(0, 1.35, -0.1);
-      const taxiBox = new THREE.Mesh(new THREE.BoxGeometry(0.65, 0.24, 0.25), new THREE.MeshBasicMaterial({ color: 0xFFE600 }));
+      const taxiBox = new THREE.Mesh(new THREE.BoxGeometry(0.65, 0.24, 0.25), new THREE.MeshBasicMaterial({ color: 0xFFFFFF }));
       taxiBox.position.set(0, 1.82, 0.1);
       g.add(chassis, cabin, taxiBox);
     }
     return g;
   }
 
-  function addSafeZoneBaseSignage(grp) {
-    // Safe Zone Floor Boundary Line (z = 2)
-    const safeLine = new THREE.Mesh(
-      new THREE.PlaneGeometry(20, 0.8),
-      new THREE.MeshBasicMaterial({ color: 0xFFE600 })
-    );
-    safeLine.rotation.x = -Math.PI / 2;
-    safeLine.position.set(0, 0.03, 2);
-    grp.add(safeLine);
-
-    const safeSigns = [
-      { z: 18, side: -1, t: '貓記士多', sub: 'CAT STORE・凍檸茶魚蛋', bg: '#1a0800', b: '#FFE600', c: '#FFE600' },
-      { z: 14, side:  1, t: '貓影學姐部', sub: 'SENPAI CLUB・羈絆支援', bg: '#0c0624', b: '#00E5FF', c: '#00E5FF' },
-      { z: 7,  side: -1, t: '心魔特訓館', sub: 'WEAKNESS DOJO・雙倍金幣', bg: '#22040d', b: '#FF2A55', c: '#FF2A55' },
-      { z: 4,  side:  1, t: '深夜試場入口', sub: 'ENDLESS TOWER PORTAL', bg: '#121212', b: '#FFE600', c: '#FFFFFF' }
-    ];
-    safeSigns.forEach(s => addProjectingSign(grp, s));
-  }
-
-  function addProjectingSign(grp, s) {
-    const tex = makeNeonTexture(s.t, s.sub, s.bg, s.b, s.c);
+  function addFlatSign(grp, text, sub, bg, b, c, x, y, z, rotY = 0) {
+    const tex = makeNeonTexture(text, sub, bg, b, c);
     const signBox = new THREE.Mesh(
-      new THREE.BoxGeometry(5.6, 2.1, 0.3),
+      new THREE.BoxGeometry(6.2, 2.3, 0.35),
       new THREE.MeshBasicMaterial({ map: tex })
     );
-    signBox.position.set(s.side * 8.2, s.y || 5.8, s.z);
+    signBox.position.set(x, y, z);
+    signBox.rotation.y = rotY;
     grp.add(signBox);
-
-    const bar = new THREE.Mesh(
-      new THREE.BoxGeometry(3.2, 0.15, 0.15),
-      new THREE.MeshBasicMaterial({ color: 0x111111 })
-    );
-    bar.position.set(s.side * 10.8, s.y || 5.8, s.z);
-    grp.add(bar);
   }
 
+  // Build the Expanded Multi-Street City District & Landmarks!
   function buildHKStreet(districtId) {
     const targetId = districtId || getActiveDistrictId();
     clearEnvGroup();
@@ -3390,316 +3501,403 @@ const World3D = (() => {
     envGroup = new THREE.Group();
     scene.add(envGroup);
 
-    // Main Road Surface
+    // 1. Expansive Ground Plane (X: -46..46, Z: 30..-98)
     const road = new THREE.Mesh(
-      new THREE.PlaneGeometry(20, 145),
-      new THREE.MeshStandardMaterial({ map: makeRoadTexture(targetId), roughness: 0.65 })
+      new THREE.PlaneGeometry(96, 136),
+      new THREE.MeshStandardMaterial({ map: makeRoadTexture(targetId), roughness: 0.68 })
     );
     road.rotation.x = -Math.PI / 2;
-    road.position.set(0, 0, -36);
+    road.position.set(0, 0, -34);
     envGroup.add(road);
 
-    // Sidewalks
-    const swColor = targetId === 'tst' ? 0x4a3531 : (targetId === 'central' ? 0x3b4048 : 0x323238);
-    const swGeo = new THREE.BoxGeometry(5, 0.35, 145);
-    const swMat = new THREE.MeshStandardMaterial({ color: swColor });
-    const swL = new THREE.Mesh(swGeo, swMat); swL.position.set(-12.5, 0.17, -36);
-    const swR = new THREE.Mesh(swGeo, swMat); swR.position.set(12.5, 0.17, -36);
-    envGroup.add(swL, swR);
+    // Safe Zone Golden Threshold Line (Z = 4.5, X: -20..20)
+    const safeLine = new THREE.Mesh(
+      new THREE.PlaneGeometry(40, 0.8),
+      new THREE.MeshBasicMaterial({ color: 0xFFE600 })
+    );
+    safeLine.rotation.x = -Math.PI / 2;
+    safeLine.position.set(0, 0.04, 4.5);
+    envGroup.add(safeLine);
 
-    // Safe Zone Buildings (Z = 24 to 4) + NPC Shop Signs
-    const safeBldgMat = new THREE.MeshStandardMaterial({ color: 0x181820, roughness: 0.9 });
-    [22, 10].forEach(z => {
-      [-15.5, 15.5].forEach(bx => {
-        const b = new THREE.Mesh(new THREE.BoxGeometry(7, 18, 11), safeBldgMat);
-        b.position.set(bx, 9, z);
-        envGroup.add(b);
-      });
-    });
-    addSafeZoneBaseSignage(envGroup);
+    // Midtown Central Plaza Decorative Circle (X: 0, Z: -39)
+    const plazaRing = new THREE.Mesh(
+      new THREE.RingGeometry(5.5, 6.4, 32),
+      new THREE.MeshBasicMaterial({ color: 0xFFE600, side: THREE.DoubleSide })
+    );
+    plazaRing.rotation.x = -Math.PI / 2;
+    plazaRing.position.set(0, 0.04, -39);
+    envGroup.add(plazaRing);
 
-    /* ----------------------------------------------------------------------
-       DISTRICT 1: MONG KOK NEON STREET (旺角霓虹女人街)
-       ---------------------------------------------------------------------- */
-    if (targetId === 'mongkok') {
-      scene.background.setHex(0x28220c);
-      scene.fog.color.setHex(0x4a3f12);
-      scene.fog.density = 0.021;
-      ambLight.color.setHex(0xfff2b2);
-      dirLight.color.setHex(0xffe600);
+    // 2. Palette & Theme Settings per District / Country
+    const themes = {
+      mongkok: { bg: 0x241e09, fog: 0x453a10, bldg: 0x181822, roof: 0xFFE600, win: 0xFF2A55 },
+      tst:     { bg: 0x11152c, fog: 0x22254a, bldg: 0x1e293b, roof: 0x00E5FF, win: 0x38BDF8 },
+      central: { bg: 0x1f0f18, fog: 0x381b28, bldg: 0x0f172a, roof: 0x00E676, win: 0x00E5FF },
+      ssp:     { bg: 0x0e211d, fog: 0x1b3b34, bldg: 0xCBD5E1, roof: 0xF97316, win: 0x22C55E },
+      tokyo:   { bg: 0x1b0e26, fog: 0x311847, bldg: 0x161224, roof: 0xFF4081, win: 0x00E5FF },
+      london:  { bg: 0x161e29, fog: 0x2c3a4a, bldg: 0x3b2f2a, roof: 0xFACC15, win: 0xFDE047 },
+      paris:   { bg: 0x24172b, fog: 0x3f2847, bldg: 0x948979, roof: 0x334155, win: 0xFEF08A },
+      nyc:     { bg: 0x0f1322, fog: 0x1e2540, bldg: 0x171c28, roof: 0xFFE600, win: 0xFF2A55 }
+    };
+    const th = themes[targetId] || themes.mongkok;
+    scene.background.setHex(th.bg);
+    scene.fog.color.setHex(th.fog);
+    scene.fog.density = targetId === 'london' ? 0.0155 : 0.0125;
 
-      const bldgMat = new THREE.MeshStandardMaterial({ color: 0x16161d, roughness: 0.9 });
-      for (let z = -2; z >= -94; z -= 12) {
-        [-15.5, 15.5].forEach(bx => {
-          const h = 16 + (Math.abs(z * 7) % 12);
-          const bldg = new THREE.Mesh(new THREE.BoxGeometry(7, h, 11), bldgMat);
-          bldg.position.set(bx, h / 2, z);
-          envGroup.add(bldg);
-        });
-      }
+    // 3. Construct Solid 3D City Blocks (matching CITY_BLOCKS colliders!) + Outer Skyline
+    const bldgMat = new THREE.MeshStandardMaterial({ color: th.bldg, roughness: 0.82 });
+    const curbMat = new THREE.MeshStandardMaterial({ color: 0x3a3a44 });
 
-      const mkSigns = [
-        { z: -8,  side: -1, t: '5** 補習天王', sub: 'DSE SUPER TUTOR', bg: '#1f1600', b: '#FFE600', c: '#FFE600', y: 6.2 },
-        { z: -16, side:  1, t: '九龍冰室', sub: 'KOWLOON CAFE・菠蘿油', bg: '#001c14', b: '#00E676', c: '#00E676', y: 5.5 },
-        { z: -26, side: -1, t: '旺角大押', sub: 'MONG KOK PAWN SHOP', bg: '#260500', b: '#FF2A55', c: '#FFE600', y: 7.4 },
-        { z: -36, side:  1, t: '西洋菜電器', sub: 'SAI YEUNG CHOI AUDIO', bg: '#1e0024', b: '#FF4081', c: '#FF80AB', y: 6.0 },
-        { z: -48, side: -1, t: '金魚街水族', sub: 'GOLDFISH AQUARIUM', bg: '#001829', b: '#00E5FF', c: '#00E5FF', y: 5.6 },
-        { z: -58, side:  1, t: '午夜電台 K', sub: 'FM 99.9 MIST RADIO', bg: '#240000', b: '#FF2A55', c: '#FFE600', y: 7.2 },
-        { z: -70, side: -1, t: '女人街夜市', sub: 'LADIES MARKET STALLS', bg: '#192400', b: '#B2FF59', c: '#FFE600', y: 5.8 },
-        { z: -82, side:  1, t: '旺角試場終點', sub: 'MONG KOK BOSS ZONE', bg: '#1f1a00', b: '#FFE600', c: '#FF2A55', y: 6.4 }
-      ];
-      mkSigns.forEach(s => addProjectingSign(envGroup, s));
+    CITY_BLOCKS.forEach((b, idx) => {
+      const w = b.maxX - b.minX;
+      const d = b.maxZ - b.minZ;
+      const cx = (b.minX + b.maxX) / 2;
+      const cz = (b.minZ + b.maxZ) / 2;
 
-      // Ladies' Market Green/White Hawker Stalls & Parked Red-Top Minibuses
-      const canopyColors = [0x16A34A, 0xDC2626, 0x2563EB];
-      for (let z = -12; z >= -72; z -= 20) {
-        [-10.4, 10.4].forEach((sx, i) => {
-          const stall = new THREE.Mesh(
-            new THREE.ConeGeometry(1.7, 1.1, 4),
-            new THREE.MeshLambertMaterial({ color: canopyColors[(Math.abs(z) + i) % 3] })
+      // Sidewalk Curb Plinth
+      const curb = new THREE.Mesh(new THREE.BoxGeometry(w + 0.8, 0.4, d + 0.8), curbMat);
+      curb.position.set(cx, 0.2, cz);
+      envGroup.add(curb);
+
+      // Main Architectural Block
+      const tower = new THREE.Mesh(new THREE.BoxGeometry(w - 0.6, b.h, d - 0.6), bldgMat);
+      tower.position.set(cx, b.h / 2, cz);
+      envGroup.add(tower);
+
+      // Glowing Rooftop Trim or Rainbow Balconies
+      if (targetId === 'ssp') {
+        const rCols = [0xEF4444, 0xF97316, 0xFACC15, 0x22C55E, 0x06B6D4, 0x3B82F6];
+        for (let fl = 0; fl < 5; fl++) {
+          const stripe = new THREE.Mesh(
+            new THREE.BoxGeometry(w - 0.3, 1.3, d - 0.3),
+            new THREE.MeshBasicMaterial({ color: rCols[(fl + idx) % rCols.length] })
           );
-          stall.position.set(sx, 2.3, z);
-          stall.rotation.y = Math.PI / 4;
-          envGroup.add(stall);
-        });
+          stripe.position.set(cx, 3.2 + fl * 3.2, cz);
+          envGroup.add(stripe);
+        }
+      } else {
+        const crown = new THREE.Mesh(
+          new THREE.BoxGeometry(w - 0.2, 0.55, d - 0.2),
+          new THREE.MeshBasicMaterial({ color: idx % 2 === 0 ? th.roof : th.win })
+        );
+        crown.position.set(cx, b.h + 0.1, cz);
+        envGroup.add(crown);
       }
-      const bus1 = createHKVehicle('minibus');
-      bus1.position.set(-8.2, 0, -22);
-      const bus2 = createHKVehicle('minibus');
-      bus2.position.set(8.2, 0, -62); bus2.rotation.y = Math.PI;
-      envGroup.add(bus1, bus2);
+    });
+
+    // Outer Perimeter Backdrop Buildings (Left X = -45, Right X = +45)
+    for (let z = 18; z >= -92; z -= 18) {
+      [-45, 45].forEach((bx, sIdx) => {
+        const h = 20 + ((Math.abs(z * 7) + sIdx * 5) % 14);
+        const ob = new THREE.Mesh(new THREE.BoxGeometry(7, h, 14), bldgMat);
+        ob.position.set(bx, h / 2, z);
+        envGroup.add(ob);
+      });
     }
 
-    /* ----------------------------------------------------------------------
-       DISTRICT 2: TSIM SHA TSUI CLOCK TOWER & HARBOUR PROMENADE (尖沙咀鐘樓海旁)
-       ---------------------------------------------------------------------- */
+    // Safe Zone Signs
+    addFlatSign(envGroup, '貓記士多商店', 'CAT STORE・檸茶魚蛋', '#1a0800', '#FFE600', '#FFE600', -13, 5.2, 23, 0);
+    addFlatSign(envGroup, '神秘學姐支援部', 'SENPAI SOCIAL LINK', '#0c0624', '#00E5FF', '#00E5FF',  13, 5.2, 23, 0);
+
+    // 4. Country / District Landmarks, Props & Street Signs!
+    if (targetId === 'mongkok') {
+      addFlatSign(envGroup, '5** 補習天王', 'MONG KOK TUTOR KING', '#1f1600', '#FFE600', '#FFE600', -17, 6.5, -15.2, 0);
+      addFlatSign(envGroup, '九龍冰室', 'KOWLOON CAFE・菠蘿油', '#001c14', '#00E676', '#00E676',  17, 6.5, -15.2, 0);
+      addFlatSign(envGroup, '女人街夜市', 'LADIES MARKET ALLEY', '#260500', '#FF2A55', '#FFE600', -17, 6.5, -47.2, 0);
+      addFlatSign(envGroup, '西洋菜電器街', 'SAI YEUNG CHOI NEON', '#001829', '#00E5FF', '#00E5FF',  17, 6.5, -47.2, 0);
+      const b1 = createWorldVehicle('minibus'); b1.position.set(-31, 0, -22);
+      const b2 = createWorldVehicle('minibus'); b2.position.set(31, 0, -54); b2.rotation.y = Math.PI;
+      envGroup.add(b1, b2);
+      // Centerpiece Neon Pylon in Midtown Plaza
+      const pylon = new THREE.Mesh(new THREE.CylinderGeometry(1.1, 1.4, 9, 8), new THREE.MeshLambertMaterial({ color: 0x111111 }));
+      pylon.position.set(0, 4.5, -39);
+      const halo = new THREE.Mesh(new THREE.TorusGeometry(2.2, 0.2, 8, 24), new THREE.MeshBasicMaterial({ color: 0xFFE600 }));
+      halo.position.set(0, 8.2, -39); halo.rotation.x = Math.PI / 2;
+      envGroup.add(pylon, halo);
+    }
+
     else if (targetId === 'tst') {
-      scene.background.setHex(0x141328);
-      scene.fog.color.setHex(0x2a2344);
-      scene.fog.density = 0.018;
-      ambLight.color.setHex(0xd8e2ff);
-      dirLight.color.setHex(0xffc400);
-
-      // Shimmering Victoria Harbour Water on both flanks
-      const waterMat = new THREE.MeshBasicMaterial({ color: 0x091933 });
-      const waterL = new THREE.Mesh(new THREE.PlaneGeometry(60, 130), waterMat);
-      waterL.rotation.x = -Math.PI / 2; waterL.position.set(-45, -0.2, -48);
-      const waterR = new THREE.Mesh(new THREE.PlaneGeometry(60, 130), waterMat);
-      waterR.rotation.x = -Math.PI / 2; waterR.position.set(45, -0.2, -48);
-      envGroup.add(waterL, waterR);
-
-      // Distant Hong Kong Island Neon Skyline across the Harbour
-      const skyColors = [0x00E5FF, 0xFF2A55, 0xFFE600, 0x00E676];
-      for (let z = -6; z >= -96; z -= 11) {
-        [-34, 34].forEach((sx, idx) => {
-          const h = 18 + ((Math.abs(z * 13) + idx * 9) % 26);
-          const tower = new THREE.Mesh(new THREE.BoxGeometry(6.5, h, 7.5), new THREE.MeshLambertMaterial({ color: 0x0f172a }));
-          tower.position.set(sx, h / 2 - 1, z);
-          const crown = new THREE.Mesh(
-            new THREE.BoxGeometry(6.7, 0.7, 7.7),
-            new THREE.MeshBasicMaterial({ color: skyColors[(Math.abs(z) + idx) % 4] })
-          );
-          crown.position.set(sx, h - 1, z);
-          envGroup.add(tower, crown);
-        });
-      }
-
-      // Harbourfront Promenade Railings & Palm Trees
-      const railMat = new THREE.MeshLambertMaterial({ color: 0xE2E8F0 });
-      const trunkMat = new THREE.MeshLambertMaterial({ color: 0x78350F });
-      const leafMat = new THREE.MeshLambertMaterial({ color: 0x15803D });
-      for (let z = -4; z >= -86; z -= 14) {
-        [-10.6, 10.6].forEach(px => {
-          const post = new THREE.Mesh(new THREE.BoxGeometry(0.3, 1.2, 12), railMat);
-          post.position.set(px, 0.8, z);
-          envGroup.add(post);
-
-          // Palm Tree
-          const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.28, 5.2, 7), trunkMat);
-          trunk.position.set(px * 1.12, 2.6, z + 3);
-          envGroup.add(trunk);
-          for (let a = 0; a < 5; a++) {
-            const frond = new THREE.Mesh(new THREE.ConeGeometry(0.55, 2.4, 4), leafMat);
-            const ang = (a / 5) * Math.PI * 2;
-            frond.position.set(px * 1.12 + Math.cos(ang) * 0.9, 5.2, z + 3 + Math.sin(ang) * 0.9);
-            frond.rotation.z = -Math.cos(ang) * 1.1;
-            frond.rotation.x = Math.sin(ang) * 1.1;
-            envGroup.add(frond);
-          }
-        });
-      }
-
-      // Classic Green & White Star Ferry (天星小輪) Bobbing on Victoria Harbour!
-      [-21, 21].forEach((fx, i) => {
-        const ferry = new THREE.Group();
-        const hull = new THREE.Mesh(new THREE.BoxGeometry(4.4, 1.4, 12), new THREE.MeshLambertMaterial({ color: 0x047857 }));
-        hull.position.y = 0.6;
-        const upperDeck = new THREE.Mesh(new THREE.BoxGeometry(3.8, 1.6, 9.2), new THREE.MeshLambertMaterial({ color: 0xF8FAFC }));
-        upperDeck.position.y = 2.0;
-        const funnel = new THREE.Mesh(new THREE.CylinderGeometry(0.45, 0.5, 1.8, 10), new THREE.MeshLambertMaterial({ color: 0x047857 }));
-        funnel.position.y = 3.4;
-        const starBadge = new THREE.Mesh(new THREE.BoxGeometry(4.0, 0.45, 3.2), new THREE.MeshBasicMaterial({ color: 0xFFE600 }));
-        starBadge.position.y = 2.1;
-        ferry.add(hull, upperDeck, funnel, starBadge);
-        ferry.position.set(fx, -0.1, i === 0 ? -32 : -60);
-        envGroup.add(ferry);
-        animatedProps.push({ mesh: ferry, type: 'ferry', baseY: -0.1, phase: i * 2.1 });
-      });
-
-      // Iconic Red-Brick Tsim Sha Tsui Clock Tower (尖沙咀鐘樓) at Z = -91!
+      // Iconic Red-Brick Tsim Sha Tsui Clock Tower in Midtown Plaza (0, -39) & Star Ferries on Flanks!
       const clockTower = new THREE.Group();
       const brickMat = new THREE.MeshLambertMaterial({ color: 0x991B1B });
-      const graniteMat = new THREE.MeshLambertMaterial({ color: 0xF1F5F9 });
-      const baseBlock = new THREE.Mesh(new THREE.BoxGeometry(6.8, 4.5, 6.8), brickMat);
-      baseBlock.position.y = 2.25;
-      const midShaft = new THREE.Mesh(new THREE.BoxGeometry(5.0, 14.5, 5.0), brickMat);
-      midShaft.position.y = 11.5;
-      const band1 = new THREE.Mesh(new THREE.BoxGeometry(5.4, 0.8, 5.4), graniteMat); band1.position.y = 7.5;
-      const band2 = new THREE.Mesh(new THREE.BoxGeometry(5.5, 1.1, 5.5), graniteMat); band2.position.y = 18.5;
-      const faceTex = makeClockFaceTexture();
-      const clockFace = new THREE.Mesh(new THREE.CircleGeometry(1.65, 24), new THREE.MeshBasicMaterial({ map: faceTex }));
-      clockFace.position.set(0, 15.2, 2.55);
-      const cupola = new THREE.Mesh(new THREE.CylinderGeometry(1.8, 2.2, 3.0, 8), graniteMat);
-      cupola.position.y = 20.5;
-      const dome = new THREE.Mesh(new THREE.SphereGeometry(1.85, 12, 10), brickMat);
-      dome.position.y = 22.0;
-      const spire = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.14, 4.2, 6), new THREE.MeshBasicMaterial({ color: 0xFFFFFF }));
-      spire.position.y = 24.8;
-      clockTower.add(baseBlock, midShaft, band1, band2, clockFace, cupola, dome, spire);
-      clockTower.position.set(0, 0, -93.5);
+      const granMat = new THREE.MeshLambertMaterial({ color: 0xF1F5F9 });
+      const baseB = new THREE.Mesh(new THREE.BoxGeometry(4.6, 3.5, 4.6), brickMat); baseB.position.y = 1.75;
+      const shaft = new THREE.Mesh(new THREE.BoxGeometry(3.4, 11, 3.4), brickMat); shaft.position.y = 8.5;
+      const face = new THREE.Mesh(new THREE.CircleGeometry(1.25, 20), new THREE.MeshBasicMaterial({ map: makeClockFaceTexture() }));
+      face.position.set(0, 11.2, 1.75);
+      const dome = new THREE.Mesh(new THREE.SphereGeometry(1.5, 12, 10), granMat); dome.position.y = 14.8;
+      clockTower.add(baseB, shaft, face, dome);
+      clockTower.position.set(0, 0, -39);
       envGroup.add(clockTower);
 
-      addProjectingSign(envGroup, { z: -14, side: -1, t: '天星碼頭', sub: 'STAR FERRY PIER', bg: '#022c22', b: '#FFE600', c: '#FFFFFF', y: 4.8 });
-      addProjectingSign(envGroup, { z: -46, side:  1, t: '維港星光大道', sub: 'AVENUE OF STARS', bg: '#17153b', b: '#00E5FF', c: '#FFE600', y: 4.8 });
+      addFlatSign(envGroup, '天星碼頭海旁', 'STAR FERRY PROMENADE', '#022c22', '#FFE600', '#FFFFFF', -17, 6.2, -30.8, 0);
+      addFlatSign(envGroup, '維港星光大道', 'AVENUE OF STARS HK', '#17153b', '#00E5FF', '#FFE600',  17, 6.2, -30.8, 0);
     }
 
-    /* ----------------------------------------------------------------------
-       DISTRICT 3: CENTRAL DING-DING TRAMWAY & SKYSCRAPER CANYON (中環叮叮電車路)
-       ---------------------------------------------------------------------- */
     else if (targetId === 'central') {
-      scene.background.setHex(0x221018);
-      scene.fog.color.setHex(0x3d1c26);
-      scene.fog.density = 0.019;
-      ambLight.color.setHex(0xffe4e6);
-      dirLight.color.setHex(0xffab00);
-
-      // Towering Glass-Curtain Skyscrapers + Bank of China Style Geometric X-Braced Towers
-      const glassMat = new THREE.MeshStandardMaterial({ color: 0x0f172a, roughness: 0.3 });
-      const xBraceMat = new THREE.MeshBasicMaterial({ color: 0x00E5FF });
-      for (let z = -4; z >= -94; z -= 14) {
-        [-16, 16].forEach((bx, idx) => {
-          const h = 26 + ((Math.abs(z * 11) + idx * 7) % 18);
-          const tower = new THREE.Mesh(new THREE.BoxGeometry(8, h, 11.5), glassMat);
-          tower.position.set(bx, h / 2, z);
-          envGroup.add(tower);
-
-          // Glowing Geometric X-Bracing (iconic BOC HK architecture!)
-          const diag1 = new THREE.Mesh(new THREE.BoxGeometry(0.2, h * 0.85, 0.25), xBraceMat);
-          diag1.position.set(bx > 0 ? bx - 4.05 : bx + 4.05, h * 0.48, z);
-          diag1.rotation.x = 0.36;
-          const diag2 = diag1.clone();
-          diag2.rotation.x = -0.36;
-          envGroup.add(diag1, diag2);
-        });
-      }
-
-      // Overhead Tram Catenary Wires
-      const wireMat = new THREE.MeshBasicMaterial({ color: 0x94A3B8 });
-      [-4.2, 4.2].forEach(wx => {
-        const wire = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.05, 130), wireMat);
-        wire.position.set(wx, 5.9, -40);
-        envGroup.add(wire);
-      });
-
-      // Double-Decker Ding-Ding Trams stationed along outer lanes
-      const tram1 = createHKVehicle('tram');
-      tram1.position.set(-7.6, 0, -24);
-      const tram2 = createHKVehicle('tram');
-      tram2.position.set(7.6, 0, -56); tram2.rotation.y = Math.PI;
-      envGroup.add(tram1, tram2);
-
-      // Central Neon & Heritage Signs
-      const cSigns = [
-        { z: -10, side: -1, t: '皇后大道中', sub: 'QUEENS ROAD CENTRAL', bg: '#0f172a', b: '#FFE600', c: '#FFFFFF', y: 6.4 },
-        { z: -28, side:  1, t: '叮叮電車總站', sub: 'DING DING TRAM DEPOT', bg: '#052e16', b: '#00E676', c: '#FFE600', y: 6.4 },
-        { z: -46, side: -1, t: '石板街洋行', sub: 'POTTINGER ST HERITAGE', bg: '#27120b', b: '#FF9100', c: '#FFFFFF', y: 6.4 },
-        { z: -68, side:  1, t: '蘭桂坊書院', sub: 'CENTRAL DSE ACADEMY', bg: '#2a081c', b: '#FF2A55', c: '#00E5FF', y: 6.4 },
-        { z: -82, side: -1, t: '破曉試場核心', sub: 'DAWN FINAL SANCTUM', bg: '#241a00', b: '#FFE600', c: '#FF2A55', y: 6.8 }
-      ];
-      cSigns.forEach(s => addProjectingSign(envGroup, s));
+      const t1 = createWorldVehicle('tram'); t1.position.set(-6.5, 0, -22);
+      const t2 = createWorldVehicle('tram'); t2.position.set(6.5, 0, -56); t2.rotation.y = Math.PI;
+      const t3 = createWorldVehicle('tram'); t3.position.set(-31, 0, -39);
+      envGroup.add(t1, t2, t3);
+      addFlatSign(envGroup, '皇后大道中', 'QUEENS ROAD CENTRAL', '#0f172a', '#FFE600', '#FFFFFF', -17, 6.5, -15.2, 0);
+      addFlatSign(envGroup, '中環叮叮總站', 'HK TRAMWAYS CENTRAL', '#052e16', '#00E676', '#FFE600',  17, 6.5, -47.2, 0);
     }
 
-    /* ----------------------------------------------------------------------
-       DISTRICT 4: SHAM SHUI PO APLIU STREET & RAINBOW PUBLIC ESTATE (深水埗鴨寮街屋邨)
-       ---------------------------------------------------------------------- */
     else if (targetId === 'ssp') {
-      scene.background.setHex(0x0d1f1c);
-      scene.fog.color.setHex(0x1b3a34);
-      scene.fog.density = 0.020;
-      ambLight.color.setHex(0xd1fae5);
-      dirLight.color.setHex(0xffe600);
-
-      // Rainbow Estate Pastel Balcony Facades (致敬香港彩虹邨／南山邨色彩美學!)
-      const rainbowCols = [0xEF4444, 0xF97316, 0xFACC15, 0x22C55E, 0x06B6D4, 0x3B82F6];
-      const concreteMat = new THREE.MeshLambertMaterial({ color: 0xCBD5E1 });
-      for (let z = -4; z >= -94; z -= 14) {
-        [-16, 16].forEach((bx, sideIdx) => {
-          const estate = new THREE.Mesh(new THREE.BoxGeometry(7.5, 22, 12.5), concreteMat);
-          estate.position.set(bx, 11, z);
-          envGroup.add(estate);
-
-          // Coloured balcony stripes on each floor
-          for (let fl = 0; fl < 6; fl++) {
-            const col = rainbowCols[(fl + Math.abs(z) + sideIdx) % rainbowCols.length];
-            const bal = new THREE.Mesh(
-              new THREE.BoxGeometry(0.35, 1.4, 11.8),
-              new THREE.MeshBasicMaterial({ color: col })
-            );
-            bal.position.set(bx > 0 ? bx - 3.8 : bx + 3.8, 3.2 + fl * 3.1, z);
-            envGroup.add(bal);
-          }
-        });
-      }
-
-      // Apliu Street Electronics Hawker Tents + HK Red Urban Taxis
-      for (let z = -10; z >= -74; z -= 16) {
-        [-10.2, 10.2].forEach((tx, idx) => {
-          const tent = new THREE.Mesh(
-            new THREE.BoxGeometry(2.2, 2.3, 5.5),
-            new THREE.MeshLambertMaterial({ color: idx === 0 ? 0x059669 : 0x2563EB })
-          );
-          tent.position.set(tx, 1.15, z);
-          envGroup.add(tent);
-        });
-      }
-      const taxi1 = createHKVehicle('taxi');
-      taxi1.position.set(-8.1, 0, -34);
-      const taxi2 = createHKVehicle('taxi');
-      taxi2.position.set(8.1, 0, -66); taxi2.rotation.y = Math.PI;
-      envGroup.add(taxi1, taxi2);
-
-      const sspSigns = [
-        { z: -12, side: -1, t: '黃金電腦商場', sub: 'GOLDEN COMPUTER ARCADE', bg: '#261c00', b: '#FFE600', c: '#FFE600', y: 5.8 },
-        { z: -28, side:  1, t: '鴨寮街零件王', sub: 'APLIU ST ELECTRONICS', bg: '#022c22', b: '#00E676', c: '#FFFFFF', y: 5.8 },
-        { z: -46, side: -1, t: '公和滑豆腐花', sub: 'TOFU PUDDING & SOY MILK', bg: '#1f1206', b: '#FDE047', c: '#FFFFFF', y: 5.8 },
-        { z: -64, side:  1, t: '深水埗文具行', sub: 'STATIONERY WHOLESALE', bg: '#1e1b4b', b: '#00E5FF', c: '#FFE600', y: 5.8 },
-        { z: -80, side: -1, t: '天台屋邨試場', sub: 'ESTATE BOSS ARENA', bg: '#290710', b: '#FF2A55', c: '#FFE600', y: 6.2 }
-      ];
-      sspSigns.forEach(s => addProjectingSign(envGroup, s));
+      const tx1 = createWorldVehicle('taxi'); tx1.position.set(-31, 0, -24);
+      const tx2 = createWorldVehicle('taxi'); tx2.position.set(31, 0, -52); tx2.rotation.y = Math.PI;
+      envGroup.add(tx1, tx2);
+      addFlatSign(envGroup, '黃金電腦商場', 'GOLDEN COMPUTER ARCADE', '#261c00', '#FFE600', '#FFE600', -17, 6.2, -15.2, 0);
+      addFlatSign(envGroup, '鴨寮街電子市集', 'APLIU ST ELECTRONICS', '#022c22', '#00E676', '#FFFFFF',  17, 6.2, -47.2, 0);
     }
 
-    // P4 Iconic Crooked Street Poles along all districts
-    const poleMat = new THREE.MeshStandardMaterial({ color: 0x222222 });
-    const tvGlowMat = new THREE.MeshBasicMaterial({ color: targetId === 'central' ? 0xFFF59D : 0xffe600 });
-    for (let z = 20; z >= -88; z -= 18) {
-      [-9.8, 9.8].forEach(px => {
-        const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.16, 8, 6), poleMat);
-        pole.position.set(px, 4, z);
-        envGroup.add(pole);
-        const lantern = new THREE.Mesh(new THREE.BoxGeometry(0.7, 0.5, 0.7), tvGlowMat);
-        lantern.position.set(px > 0 ? px - 0.6 : px + 0.6, 7.2, z);
-        envGroup.add(lantern);
+    else if (targetId === 'tokyo') {
+      // JAPAN: Red & White Tokyo Tower Spire in North + Shinto Torii Gates in West/East Alleys + Sakura Trees!
+      const towerG = new THREE.Group();
+      const redMat = new THREE.MeshLambertMaterial({ color: 0xEF4444 });
+      const whiteMat = new THREE.MeshLambertMaterial({ color: 0xF8FAFC });
+      const tBase = new THREE.Mesh(new THREE.ConeGeometry(4.2, 9, 4), redMat); tBase.position.y = 4.5; tBase.rotation.y = Math.PI / 4;
+      const tMid  = new THREE.Mesh(new THREE.ConeGeometry(2.5, 8, 4), whiteMat); tMid.position.y = 11.5; tMid.rotation.y = Math.PI / 4;
+      const tTop  = new THREE.Mesh(new THREE.CylinderGeometry(0.15, 0.9, 9, 6), redMat); tTop.position.y = 19;
+      towerG.add(tBase, tMid, tTop);
+      towerG.position.set(0, 0, -94);
+      envGroup.add(towerG);
+
+      // Shinto Red Torii Gates along West & East Alleys (X = -31 & +31)
+      const toriiMat = new THREE.MeshLambertMaterial({ color: 0xDC2626 });
+      const blackFoot = new THREE.MeshLambertMaterial({ color: 0x111111 });
+      [-22, -39, -56].forEach(tz => {
+        [-31, 31].forEach(tx => {
+          const tg = new THREE.Group();
+          const pL = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.32, 5.2, 8), toriiMat); pL.position.set(-3.2, 2.6, 0);
+          const pR = pL.clone(); pR.position.set(3.2, 2.6, 0);
+          const kasagi = new THREE.Mesh(new THREE.BoxGeometry(8.2, 0.45, 0.55), blackFoot); kasagi.position.set(0, 5.2, 0);
+          const nuki = new THREE.Mesh(new THREE.BoxGeometry(7.2, 0.32, 0.35), toriiMat); nuki.position.set(0, 4.3, 0);
+          tg.add(pL, pR, kasagi, nuki);
+          tg.position.set(tx, 0, tz);
+          envGroup.add(tg);
+        });
       });
+
+      // Pink Cherry Blossom (Sakura) Trees around Shibuya Plaza
+      const trunkM = new THREE.MeshLambertMaterial({ color: 0x5C4033 });
+      const sakuraM = new THREE.MeshBasicMaterial({ color: 0xF472B6 });
+      [[-8, -33], [8, -33], [-8, -45], [8, -45]].forEach(([sx, sz]) => {
+        const tr = new THREE.Mesh(new THREE.CylinderGeometry(0.2, 0.3, 3.2, 6), trunkM); tr.position.set(sx, 1.6, sz);
+        const cr = new THREE.Mesh(new THREE.DodecahedronGeometry(1.75), sakuraM); cr.position.set(sx, 3.8, sz);
+        envGroup.add(tr, cr);
+      });
+
+      addFlatSign(envGroup, '渋谷スクランブル', 'SHIBUYA CROSSING 109', '#24001b', '#FF4081', '#FFE600', -17, 6.8, -30.8, 0);
+      addFlatSign(envGroup, '秋葉原ラーメン横丁', 'TOKYO AKIHABARA NEON', '#061a2e', '#00E5FF', '#FFFFFF',  17, 6.8, -30.8, 0);
+    }
+
+    else if (targetId === 'london') {
+      // UK: Big Ben Elizabeth Clock Tower + Red Double-Decker Buses + Classic Red Telephone Booths!
+      const bigBen = new THREE.Group();
+      const stoneMat = new THREE.MeshLambertMaterial({ color: 0xD6C7A9 });
+      const roofDark = new THREE.MeshLambertMaterial({ color: 0x1E293B });
+      const shaft = new THREE.Mesh(new THREE.BoxGeometry(4.4, 15, 4.4), stoneMat); shaft.position.y = 7.5;
+      const belfry = new THREE.Mesh(new THREE.BoxGeometry(4.9, 3.4, 4.9), stoneMat); belfry.position.y = 16.2;
+      const face = new THREE.Mesh(new THREE.CircleGeometry(1.55, 22), new THREE.MeshBasicMaterial({ map: makeClockFaceTexture() }));
+      face.position.set(0, 16.2, 2.5);
+      const spire = new THREE.Mesh(new THREE.ConeGeometry(3.2, 6.5, 4), roofDark); spire.position.y = 21.1; spire.rotation.y = Math.PI / 4;
+      bigBen.add(shaft, belfry, face, spire);
+      bigBen.position.set(0, 0, -39); // Grand centerpiece in Midtown Westminster Square!
+      envGroup.add(bigBen);
+
+      // Iconic Red London Telephone Booths on Street Corners
+      const boothMat = new THREE.MeshLambertMaterial({ color: 0xDC2626 });
+      [[-9.5, -14], [9.5, -14], [-24.5, -46], [24.5, -46]].forEach(([bx, bz]) => {
+        const booth = new THREE.Mesh(new THREE.BoxGeometry(1.1, 2.6, 1.1), boothMat);
+        booth.position.set(bx, 1.3, bz);
+        envGroup.add(booth);
+      });
+
+      const lb1 = createWorldVehicle('london_bus'); lb1.position.set(-31, 0, -24);
+      const lb2 = createWorldVehicle('london_bus'); lb2.position.set(31, 0, -55); lb2.rotation.y = Math.PI;
+      envGroup.add(lb1, lb2);
+      addFlatSign(envGroup, 'WESTMINSTER ABBEY', '倫敦大笨鐘霧都廣場', '#1c1917', '#FACC15', '#FFFFFF', -17, 6.5, -15.2, 0);
+      addFlatSign(envGroup, 'BAKER STREET 221B', 'SHERLOCK DETECTIVE LN', '#0f172a', '#EF4444', '#FDE047',  17, 6.5, -47.2, 0);
+    }
+
+    else if (targetId === 'paris') {
+      // FRANCE: Towering Eiffel Tower in North + Arc de Triomphe in Midtown Plaza + Sidewalk Cafes!
+      const eiffel = new THREE.Group();
+      const ironMat = new THREE.MeshLambertMaterial({ color: 0xB4833E });
+      const s1 = new THREE.Mesh(new THREE.ConeGeometry(6.5, 9, 4), ironMat); s1.position.y = 4.5; s1.rotation.y = Math.PI / 4;
+      const deck = new THREE.Mesh(new THREE.BoxGeometry(6.2, 0.7, 6.2), new THREE.MeshBasicMaterial({ color: 0xFFE600 })); deck.position.y = 8.2;
+      const s2 = new THREE.Mesh(new THREE.ConeGeometry(3.6, 10, 4), ironMat); s2.position.y = 13.5; s2.rotation.y = Math.PI / 4;
+      const s3 = new THREE.Mesh(new THREE.CylinderGeometry(0.2, 1.2, 11, 6), ironMat); s3.position.y = 22.5;
+      eiffel.add(s1, deck, s2, s3);
+      eiffel.position.set(0, 0, -94);
+      envGroup.add(eiffel);
+
+      // Arc de Triomphe Monument in Midtown Plaza (0, -39)
+      const arc = new THREE.Group();
+      const stoneM = new THREE.MeshLambertMaterial({ color: 0xE7E5E4 });
+      const pL = new THREE.Mesh(new THREE.BoxGeometry(2.4, 7.2, 3.4), stoneM); pL.position.set(-2.6, 3.6, 0);
+      const pR = pL.clone(); pR.position.set(2.6, 3.6, 0);
+      const lintel = new THREE.Mesh(new THREE.BoxGeometry(7.8, 2.4, 3.6), stoneM); lintel.position.set(0, 7.8, 0);
+      arc.add(pL, pR, lintel);
+      arc.position.set(0, 0, -39);
+      envGroup.add(arc);
+
+      // Parisian Bistro Parasols along Side Streets
+      const pCols = [0xEF4444, 0x3B82F6, 0xF8FAFC];
+      [[-26, -22], [-26, -54], [26, -22], [26, -54]].forEach(([px, pz], i) => {
+        const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.08, 2.5, 6), stoneM); pole.position.set(px, 1.25, pz);
+        const umb = new THREE.Mesh(new THREE.ConeGeometry(1.8, 0.8, 8), new THREE.MeshLambertMaterial({ color: pCols[i % 3] }));
+        umb.position.set(px, 2.6, pz);
+        envGroup.add(pole, umb);
+      });
+
+      addFlatSign(envGroup, 'CHAMPS-ÉLYSÉES', '巴黎香榭麗舍大道', '#1e1b4b', '#FFE600', '#FFFFFF', -17, 6.5, -30.8, 0);
+      addFlatSign(envGroup, 'CAFÉ DE FLORE', '左岸露天咖啡茶座', '#3b0764', '#F472B6', '#FEF08A',  17, 6.5, -30.8, 0);
+    }
+
+    else if (targetId === 'nyc') {
+      // USA: Times Square Giant Glowing Billboards + Yellow Cabs + Liberty Torch Monument!
+      const lib = new THREE.Group();
+      const copperMat = new THREE.MeshLambertMaterial({ color: 0x34D399 });
+      const ped = new THREE.Mesh(new THREE.BoxGeometry(3.8, 4.2, 3.8), new THREE.MeshLambertMaterial({ color: 0x78716C })); ped.position.y = 2.1;
+      const statue = new THREE.Mesh(new THREE.CylinderGeometry(0.9, 1.4, 5.5, 8), copperMat); statue.position.y = 6.8;
+      const torch = new THREE.Mesh(new THREE.SphereGeometry(0.65, 10, 10), new THREE.MeshBasicMaterial({ color: 0xFFE600 }));
+      torch.position.set(0.9, 10.4, 0);
+      lib.add(ped, statue, torch);
+      lib.position.set(0, 0, -39);
+      envGroup.add(lib);
+
+      const cab1 = createWorldVehicle('nyc_cab'); cab1.position.set(-6.5, 0, -24);
+      const cab2 = createWorldVehicle('nyc_cab'); cab2.position.set(31, 0, -39); cab2.rotation.y = Math.PI;
+      const cab3 = createWorldVehicle('nyc_cab'); cab3.position.set(-31, 0, -55);
+      envGroup.add(cab1, cab2, cab3);
+
+      addFlatSign(envGroup, 'TIMES SQUARE NYC', '百老匯霓虹不夜城', '#172554', '#FFE600', '#FF2A55', -17, 7.5, -30.8, 0);
+      addFlatSign(envGroup, 'BROADWAY MUSICAL', 'MANHATTAN 42ND ST', '#3b0764', '#00E5FF', '#FFE600',  17, 7.5, -30.8, 0);
+      addFlatSign(envGroup, 'WALL STREET BULL', 'NYSE MATH EXCHANGE', '#052e16', '#00E676', '#FFFFFF', -17, 7.5, -47.2, 0);
+    }
+
+    // Streetlight Poles across Central & Side Avenues
+    const poleMat = new THREE.MeshStandardMaterial({ color: 0x222222 });
+    const glowMat = new THREE.MeshBasicMaterial({ color: 0xFFE600 });
+    for (let z = 16; z >= -86; z -= 22) {
+      [-9.6, 9.6, -37.5, 37.5].forEach(px => {
+        const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.16, 7.2, 6), poleMat);
+        pole.position.set(px, 3.6, z);
+        const lantern = new THREE.Mesh(new THREE.BoxGeometry(0.65, 0.45, 0.65), glowMat);
+        lantern.position.set(px, 7.0, z);
+        envGroup.add(pole, lantern);
+      });
+    }
+  }
+
+  /* --------------------------------------------------------------------------
+     TREASURE CHEST SYSTEM (📦 Normal Chest = Instant Open, 👑 Golden Chest = 1-Attempt Quiz)
+     -------------------------------------------------------------------------- */
+  function clearChests() {
+    chests.forEach(c => {
+      scene.remove(c.mesh);
+      if (c.labelEl) c.labelEl.remove();
+    });
+    chests = [];
+  }
+
+  function spawnTreasureChests() {
+    clearChests();
+    // 8 Strategic Chest Locations hidden in Side Alleys, Cross-Streets & Plazas!
+    const chestSpots = [
+      { x: -31, z: -10, golden: false }, // West Alley South
+      { x:  31, z: -12, golden: false }, // East Alley South
+      { x: -35, z: -39, golden: true  }, // West Plaza Alcove (GOLDEN)
+      { x:  35, z: -39, golden: true  }, // East Plaza Alcove (GOLDEN)
+      { x: -17, z: -39, golden: false }, // Midtown West Crossing
+      { x:  17, z: -68, golden: false }, // North-East Cross Street
+      { x: -31, z: -68, golden: true  }, // North-West Deep Alley (GOLDEN)
+      { x:  31, z: -26, golden: false }  // East Alley Mid
+    ];
+
+    const container = document.getElementById('labels-container');
+    chestSpots.forEach((sp, idx) => {
+      const g = new THREE.Group();
+      const bodyColor = sp.golden ? 0xF59E0B : 0x0284C7;
+      const trimColor = sp.golden ? 0xFFE600 : 0xE2E8F0;
+
+      // Chest Base Box
+      const base = new THREE.Mesh(
+        new THREE.BoxGeometry(1.35, 0.8, 1.0),
+        new THREE.MeshLambertMaterial({ color: bodyColor })
+      );
+      base.position.y = 0.4;
+      g.add(base);
+
+      // Pivoting Chest Lid (opens when unlocked!)
+      const lidPivot = new THREE.Group();
+      lidPivot.position.set(0, 0.8, -0.5);
+      const lid = new THREE.Mesh(
+        new THREE.BoxGeometry(1.4, 0.42, 1.04),
+        new THREE.MeshLambertMaterial({ color: bodyColor })
+      );
+      lid.position.set(0, 0.21, 0.5);
+      const lockPlate = new THREE.Mesh(
+        new THREE.BoxGeometry(0.28, 0.34, 0.12),
+        new THREE.MeshBasicMaterial({ color: trimColor })
+      );
+      lockPlate.position.set(0, 0.1, 1.04);
+      lidPivot.add(lid, lockPlate);
+      g.add(lidPivot);
+
+      // Floor Glow Ring
+      const ring = new THREE.Mesh(
+        new THREE.RingGeometry(0.95, 1.25, 20),
+        new THREE.MeshBasicMaterial({ color: sp.golden ? 0xFFE600 : 0x00E5FF, side: THREE.DoubleSide })
+      );
+      ring.rotation.x = -Math.PI / 2;
+      ring.position.y = 0.03;
+      g.add(ring);
+
+      g.position.set(sp.x, 0, sp.z);
+      scene.add(g);
+
+      const lbl = document.createElement('div');
+      lbl.className = sp.golden ? 'chest-label golden' : 'chest-label';
+      lbl.textContent = sp.golden
+        ? '👑 金色寶箱 Golden Chest [限1次答題]'
+        : '📦 普通寶箱 Chest [直接開啟]';
+      container.appendChild(lbl);
+
+      chests.push({
+        id: `chest_${idx}`,
+        x: sp.x,
+        z: sp.z,
+        golden: sp.golden,
+        opened: false,
+        failed: false,
+        topicId: pickRandomEnabledTopic(),
+        mesh: g,
+        lidPivot,
+        ring,
+        labelEl: lbl
+      });
+    });
+  }
+
+  function markChestResult(chestObj, success) {
+    if (!chestObj) return;
+    chestObj.opened = true;
+    chestObj.failed = !success;
+    if (success) {
+      // Swing lid open & turn ring green!
+      chestObj.lidPivot.rotation.x = -Math.PI * 0.62;
+      chestObj.ring.material.color.setHex(0x00E676);
+      chestObj.labelEl.textContent = '✨ 已開啟 Opened';
+      chestObj.labelEl.style.opacity = '0.45';
+    } else {
+      // Failed one-shot Golden Chest -> Lock seals dark grey & fades
+      chestObj.mesh.scale.set(0.85, 0.85, 0.85);
+      chestObj.ring.material.color.setHex(0x555555);
+      chestObj.labelEl.textContent = '🔒 寶箱已鎖死 Locked';
+      chestObj.labelEl.style.opacity = '0.45';
     }
   }
 
@@ -3858,10 +4056,10 @@ const World3D = (() => {
     npcs = [];
 
     const defs = [
-      { id: 'shop',    name: '🏪 士多橘貓老闆 (商店)', x: -5.2, z: 16, color: 0xFB923C, hat: 0x16A34A },
-      { id: 'senpai',  name: '✨ 神秘學姐 (羈絆升級)', x:  5.2, z: 13, color: 0x18181B, hat: 0xFFE600 },
-      { id: 'trainer', name: '🔥 心魔特訓員 (錯題本雙倍賞)', x: -5.2, z: 7,  color: 0xE11D48, hat: 0xFFFFFF },
-      { id: 'endless', name: '🗼 深夜無限試場傳送門', x:  5.2, z: 5,  color: 0x00E5FF, isPortal: true }
+      { id: 'shop',    name: '🏪 士多橘貓老闆 (商店)', x: -8.5, z: 17, color: 0xFB923C, hat: 0x16A34A },
+      { id: 'senpai',  name: '✨ 神秘學姐 (羈絆升級)', x:  8.5, z: 17, color: 0x18181B, hat: 0xFFE600 },
+      { id: 'trainer', name: '🔥 心魔特訓員 (錯題本雙倍賞)', x: -8.5, z: 9,  color: 0xE11D48, hat: 0xFFFFFF },
+      { id: 'endless', name: '🗼 深夜無限試場傳送門', x:  8.5, z: 9,  color: 0x00E5FF, isPortal: true }
     ];
 
     const container = document.getElementById('labels-container');
@@ -3903,31 +4101,50 @@ const World3D = (() => {
       lbl.textContent = d.name;
       container.appendChild(lbl);
 
-      npcs.push({ id: d.id, name: d.name, mesh: g, labelEl: lbl, x: d.x, z: d.z, isPortal: !!d.isPortal });
+      npcs.push({
+        id: d.id,
+        name: d.name,
+        x: d.x,
+        z: d.z,
+        mesh: g,
+        labelEl: lbl,
+        isPortal: !!d.isPortal
+      });
     });
   }
 
-  // Spawn Patrol Shadow Monsters + Chapter Boss in Mist Street (Z < -5)
+  // Spawn Patrol Shadow Monsters across Central Avenue, West/East Alleys & Plazas + Chapter Boss!
   function spawnStreetEnemies() {
     clearEnemies();
     const chap = SaveData.chapter;
-    const zPositions = [-14, -28, -42, -56, -70];
-    zPositions.forEach((z, idx) => {
+    const spawnCoords = [
+      { x: -4.0,  z: -12 },
+      { x: -31.0, z: -20 },
+      { x:  31.0, z: -22 },
+      { x:  5.0,  z: -34 },
+      { x: -26.0, z: -39 },
+      { x:  26.0, z: -42 },
+      { x: -4.5,  z: -56 },
+      { x: -31.0, z: -58 },
+      { x:  31.0, z: -64 },
+      { x:  0.0,  z: -69 }
+    ];
+    spawnCoords.forEach(pt => {
       const topicId = pickRandomEnabledTopic();
       createShadowEnemy({
-        x: (idx % 2 === 0 ? -3.5 : 3.5),
-        z,
+        x: pt.x,
+        z: pt.z,
         topicId,
         isBoss: false,
         tier: chap
       });
     });
 
-    // Spawn Chapter Boss at the northern end if enough kills or always visible at -84
+    // Spawn Chapter Boss at the northern Boss Sanctum (0, -85)
     const bossTopic = pickRandomEnabledTopic();
     createShadowEnemy({
       x: 0,
-      z: -84,
+      z: -85,
       topicId: bossTopic,
       isBoss: true,
       tier: chap
@@ -4059,23 +4276,23 @@ const World3D = (() => {
 
     if (isExploring && playerGroup) {
       // Ensure player is never trapped behind a newly-active Boss barrier
-      if (!bossUnlocked && playerGroup.position.z < -75.2) {
-        playerGroup.position.z = -74.8;
+      if (!bossUnlocked && playerGroup.position.z < -74.0) {
+        playerGroup.position.z = -73.6;
       }
 
-      // Move Player
-      const speed = 9.2;
+      // Move Player across avenues, plazas & alleys with smooth building collision
+      const speed = 10.6;
       if (moveVec.len > 0.05) {
-        const nx = playerGroup.position.x + moveVec.x * speed * dt;
-        const nz = playerGroup.position.z + moveVec.z * speed * dt;
-        const activeMinZ = bossUnlocked ? BOUNDS.minZ : -75.2;
-        if (!bossUnlocked && nz < -75.2 && barrierToastCooldown <= 0) {
+        const rawX = playerGroup.position.x + moveVec.x * speed * dt;
+        const rawZ = playerGroup.position.z + moveVec.z * speed * dt;
+        if (!bossUnlocked && rawZ < -74.0 && Math.abs(rawX) < 16 && barrierToastCooldown <= 0) {
           barrierToastCooldown = 2.4;
           const req = Game.getChapTargetKills();
-          UI.toast(`⚡ 首領結界保護中！請先在街上淨化 ${req} 隻數魔 (${SaveData.chapKills}/${req})！`);
+          UI.toast(`⚡ 首領結界保護中！請先在街區淨化 ${req} 隻數魔 (${SaveData.chapKills}/${req})！`);
         }
-        playerGroup.position.x = Math.max(BOUNDS.minX, Math.min(BOUNDS.maxX, nx));
-        playerGroup.position.z = Math.max(activeMinZ, Math.min(BOUNDS.maxZ, nz));
+        const resolved = resolveCityCollision(rawX, rawZ, 0.85, !bossUnlocked);
+        playerGroup.position.x = resolved.x;
+        playerGroup.position.z = resolved.z;
         const targetRot = Math.atan2(moveVec.x, moveVec.z);
         playerGroup.rotation.y = targetRot;
 
@@ -4120,7 +4337,7 @@ const World3D = (() => {
       // Update Enemies Patrol, Vision Cone Detection & Ambush Collision
       const px = playerGroup.position.x;
       const pz = playerGroup.position.z;
-      const inSafeZone = pz > 1.5;
+      const inSafeZone = pz > 4.2;
 
       for (let i = 0; i < enemies.length; i++) {
         const e = enemies[i];
@@ -4134,7 +4351,6 @@ const World3D = (() => {
         const bossSealed = e.isBoss && !bossUnlocked;
 
         if (bossSealed) {
-          // Keep sealed Boss anchored behind the barrier so it cannot chase & trap the player
           e.mesh.position.set(e.homeX, 0, e.homeZ);
         }
 
@@ -4168,20 +4384,20 @@ const World3D = (() => {
         }
 
         if (e.alerted && !inSafeZone && !bossSealed) {
-          // Chase player rapidly
           const chaseAng = Math.atan2(dx, dz);
           e.mesh.rotation.y = chaseAng;
-          const chaseSpd = e.isBoss ? 5.2 : 6.0;
-          e.mesh.position.x += Math.sin(chaseAng) * chaseSpd * dt;
-          e.mesh.position.z += Math.cos(chaseAng) * chaseSpd * dt;
+          const chaseSpd = e.isBoss ? 5.4 : 6.2;
+          const nx = e.mesh.position.x + Math.sin(chaseAng) * chaseSpd * dt;
+          const nz = Math.min(3.5, e.mesh.position.z + Math.cos(chaseAng) * chaseSpd * dt);
+          const resE = resolveCityCollision(nx, nz, 1.0, false);
+          e.mesh.position.set(resE.x, 0, resE.z);
         } else {
-          // Smooth Patrol around home
           e.patrolTimer -= dt;
           if (e.patrolTimer <= 0) {
             e.patrolTimer = 2.0 + Math.random() * 2.0;
             const toHomeX = e.homeX - e.mesh.position.x;
             const toHomeZ = e.homeZ - e.mesh.position.z;
-            if (Math.hypot(toHomeX, toHomeZ) > 5) {
+            if (Math.hypot(toHomeX, toHomeZ) > 6.5) {
               e.angle = Math.atan2(toHomeX, toHomeZ);
             } else {
               e.angle += (Math.random() - 0.5) * 2.4;
@@ -4189,8 +4405,10 @@ const World3D = (() => {
           }
           e.mesh.rotation.y = e.angle;
           if (!e.isBoss) {
-            e.mesh.position.x = Math.max(BOUNDS.minX + 1, Math.min(BOUNDS.maxX - 1, e.mesh.position.x + Math.sin(e.angle) * 2.1 * dt));
-            e.mesh.position.z = Math.min(-3, Math.max(BOUNDS.minZ + 2, e.mesh.position.z + Math.cos(e.angle) * 2.1 * dt));
+            const nx = e.mesh.position.x + Math.sin(e.angle) * 2.3 * dt;
+            const nz = Math.min(3.0, Math.max(BOUNDS.minZ + 2, e.mesh.position.z + Math.cos(e.angle) * 2.3 * dt));
+            const resE = resolveCityCollision(nx, nz, 1.0, false);
+            e.mesh.position.set(resE.x, 0, resE.z);
           }
         }
 
@@ -4203,12 +4421,18 @@ const World3D = (() => {
       }
     }
 
-    // Animate District Props (e.g. Star Ferry bobbing on Victoria Harbour)
+    // Animate District Props & Unopened Golden Chest Rings
     animatedProps.forEach(p => {
       if (p.type === 'ferry') {
         p.mesh.position.y = p.baseY + Math.sin(t * 1.8 + p.phase) * 0.22;
         p.mesh.rotation.z = Math.sin(t * 1.4 + p.phase) * 0.04;
       }
+    });
+    chests.forEach((c, idx) => {
+      if (!c.opened && c.golden) {
+        c.ring.scale.setScalar(1 + Math.sin(t * 4 + idx) * 0.08);
+      }
+      projectLabel(c.mesh.position, 1.7, c.labelEl, isExploring);
     });
 
     // Animate NPCs & Project 3D Floating Labels
@@ -4220,7 +4444,75 @@ const World3D = (() => {
       projectLabel(e.mesh.position, 2.8 * e.scale, e.labelEl, isExploring);
     });
 
+    if (isExploring) drawMiniMap(bossUnlocked);
+
     renderer.render(scene, camera);
+  }
+
+  // Live P4-Style Radar Mini-Map showing Streets, Blocks, Chests, Shadows & Player
+  function drawMiniMap(bossUnlocked) {
+    const cv = document.getElementById('minimap-canvas');
+    if (!cv || !playerGroup) return;
+    const g = cv.getContext('2d');
+    const W = cv.width, H = cv.height;
+    g.clearRect(0, 0, W, H);
+
+    // Road background
+    g.fillStyle = '#181a20';
+    g.fillRect(0, 0, W, H);
+
+    const mapX = x => ((x - BOUNDS.minX) / (BOUNDS.maxX - BOUNDS.minX)) * (W - 8) + 4;
+    const mapZ = z => ((z - BOUNDS.minZ) / (BOUNDS.maxZ - BOUNDS.minZ)) * (H - 8) + 4;
+
+    // Safe Zone tint (South)
+    g.fillStyle = 'rgba(0, 230, 118, 0.14)';
+    const szY = mapZ(4.5);
+    g.fillRect(0, szY, W, H - szY);
+
+    // City Blocks
+    g.fillStyle = '#333846';
+    CITY_BLOCKS.forEach(b => {
+      const x1 = mapX(b.minX), x2 = mapX(b.maxX);
+      const y1 = mapZ(b.minZ), y2 = mapZ(b.maxZ);
+      g.fillRect(x1, y1, x2 - x1, y2 - y1);
+    });
+
+    // Boss Seal Line
+    if (!bossUnlocked) {
+      g.strokeStyle = '#FF2A55';
+      g.lineWidth = 2;
+      g.beginPath();
+      g.moveTo(mapX(-15.5), mapZ(-75));
+      g.lineTo(mapX(15.5), mapZ(-75));
+      g.stroke();
+    }
+
+    // Unopened Chests (Cyan = Normal, Gold = Golden)
+    chests.forEach(c => {
+      if (c.opened) return;
+      g.fillStyle = c.golden ? '#FFE600' : '#00E5FF';
+      g.fillRect(mapX(c.x) - 2.5, mapZ(c.z) - 2.5, 5, 5);
+    });
+
+    // Enemies (Red dots, Boss = larger purple/red diamond)
+    enemies.forEach(e => {
+      g.fillStyle = e.isBoss ? '#FF2A55' : '#FB7185';
+      const r = e.isBoss ? 4 : 2.3;
+      g.beginPath();
+      g.arc(mapX(e.mesh.position.x), mapZ(e.mesh.position.z), r, 0, Math.PI * 2);
+      g.fill();
+    });
+
+    // Player Arrow / White-Yellow Dot
+    const px = mapX(playerGroup.position.x);
+    const py = mapZ(playerGroup.position.z);
+    g.fillStyle = '#FFFFFF';
+    g.beginPath();
+    g.arc(px, py, 3.6, 0, Math.PI * 2);
+    g.fill();
+    g.strokeStyle = '#000000';
+    g.lineWidth = 1.5;
+    g.stroke();
   }
 
   function projectLabel(pos3D, yOffset, el, visible) {
@@ -4260,6 +4552,8 @@ const World3D = (() => {
     buildHeroMesh,
     rebuildWeaponVisual,
     spawnStreetEnemies,
+    spawnTreasureChests,
+    markChestResult,
     removeEnemy,
     triggerSlashVisual,
     getPlayerPos: () => playerGroup ? playerGroup.position : new THREE.Vector3(),
@@ -4268,7 +4562,8 @@ const World3D = (() => {
       if (playerGroup) { playerGroup.position.set(x, 0, z); playerGroup.rotation.y = rotY; }
     },
     getEnemies: () => enemies,
-    getNPCs: () => npcs
+    getNPCs: () => npcs,
+    getChests: () => chests
   };
 })();
 
@@ -5362,16 +5657,6 @@ const UI = (() => {
     toast(msg[next]);
   }
 
-  function updateGeneratedUrl() {
-    const { selected, timerOn, secVal } = readModalTeacherValues();
-    const base = window.location.origin !== 'null'
-      ? `${window.location.origin}${window.location.pathname}`
-      : window.location.href.split('?')[0];
-    const query = `?topics=${selected.join(',')}&timer=${timerOn ? 1 : 0}&sec=${secVal}`;
-    const urlInput = document.getElementById('t-share-url');
-    if (urlInput) urlInput.value = base + query;
-  }
-
   function copyShareUrl() {
     const urlInput = document.getElementById('t-share-url');
     if (!urlInput) return;
@@ -5379,9 +5664,10 @@ const UI = (() => {
     urlInput.select();
     try {
       document.execCommand('copy');
-      toast('✅ 已複製分享連結！可直接貼給學生！');
+      AudioSys.sfx.correct(1);
+      toast('📋 已複製學生專屬分享連結！');
     } catch (e) {
-      toast('請長按上方網址欄複製連結');
+      toast('請手動全選複製上方網址欄');
     }
   }
 
@@ -5393,12 +5679,16 @@ const UI = (() => {
     applyBodyLangClass(langVal);
     saveGame();
     refreshTitleBanner();
-    if (Game.state === 'explore') World3D.spawnStreetEnemies();
+    if (Game.state === 'explore') {
+      World3D.spawnStreetEnemies();
+      World3D.spawnTreasureChests();
+    }
+    AudioSys.sfx.levelUp();
     closeModal();
-    toast('✅ 課題、語言與限時設定已立即生效！');
+    toast('💾 已套用課題、語言與限時設定！');
   }
 
-  /* --- Hong Kong District Switcher Modal (🚇 街景漫遊) --- */
+  /* --- World & Hong Kong Scene Switcher Modal (🌍 地圖/國家) --- */
   function openDistrictModal() {
     AudioSys.sfx.click();
     const curMode = SaveData.districtMode || 'auto';
@@ -5407,13 +5697,13 @@ const UI = (() => {
 
     let html = `
       <div style="background:#171717;border-left:4px solid var(--p4-yellow);padding:10px 12px;font-size:13px;">
-        📍 目前所在香港街景：<b style="color:var(--p4-yellow);">${activeInfo.name} (${activeInfo.en})</b><br>
-        預設會隨第 1～3 章劇情自動切換場景，你亦可以隨時手動揀選心水香港地區漫遊打怪！
+        📍 目前所在場景：<b style="color:var(--p4-yellow);">${activeInfo.region} — ${activeInfo.name} (${activeInfo.en})</b><br>
+        每次切換地圖亦會重新刷新街區內的 📦普通寶箱 與 👑金色試煉寶箱！
       </div>
       <div class="shop-item" style="border-color:${curMode === 'auto' ? 'var(--p4-yellow)' : '#333'};">
         <div class="shop-item-info">
-          <h4>🎬 自動跟隨主線章節（推薦）</h4>
-          <p>第1章：旺角女人街 ➜ 第2章：尖沙咀鐘樓海旁 ➜ 最終章：中環叮叮電車路</p>
+          <h4>🎬 自動跟隨主線章節（香港篇預設）</h4>
+          <p>第1章：旺角夜市 ➜ 第2章：尖沙咀鐘樓 ➜ 最終章：中環叮叮摩天峽谷</p>
         </div>
         <button class="p4-btn ${curMode === 'auto' ? 'secondary' : ''}" ${curMode === 'auto' ? 'disabled' : ''}
           onclick="UI.selectDistrict('auto')"><span>${curMode === 'auto' ? '使用中' : '套用自動'}</span></button>
@@ -5425,16 +5715,16 @@ const UI = (() => {
       html += `
         <div class="shop-item" style="border-color:${selected ? 'var(--p4-yellow)' : '#333'};">
           <div class="shop-item-info">
-            <h4>🚇 ${d.name} <span style="font-size:11px;color:var(--p4-cyan);">[${d.chapHint}]</span></h4>
+            <h4>${d.region}｜${d.name} <span style="font-size:11px;color:var(--p4-cyan);">[${d.chapHint}]</span></h4>
             <p>${d.desc}</p>
           </div>
           <button class="p4-btn ${selected ? 'secondary' : ''}" ${selected ? 'disabled' : ''}
-            onclick="UI.selectDistrict('${d.id}')"><span>${selected ? '漫遊中' : '切換街景'}</span></button>
+            onclick="UI.selectDistrict('${d.id}')"><span>${selected ? '漫遊中' : '前往場景'}</span></button>
         </div>
       `;
     });
 
-    openModal('🚇 香港特色街景漫遊切換', html);
+    openModal('🌍 切換香港街區 ＆ 世界各國場景 (World Map)', html);
   }
 
   function selectDistrict(mode) {
@@ -5442,11 +5732,206 @@ const UI = (() => {
     saveGame();
     const targetId = World3D.getActiveDistrictId();
     World3D.buildHKStreet(targetId);
+    World3D.spawnStreetEnemies();
+    World3D.spawnTreasureChests();
     Game.updateHUD();
     AudioSys.sfx.levelUp();
     closeModal();
     const dInfo = HK_DISTRICTS.find(d => d.id === targetId) || HK_DISTRICTS[0];
-    toast(`🚇 已切換香港街景：${dInfo.name}！`);
+    toast(`🌍 已抵達：${dInfo.region}・${dInfo.name}！（寶箱已刷新）`);
+  }
+
+  function respawnChestsManual() {
+    AudioSys.sfx.levelUp();
+    World3D.spawnTreasureChests();
+    toast('🎁 街區與橫巷的所有寶箱已重新刷新！');
+  }
+
+  /* --- TREASURE CHEST INTERACTION & GOLDEN CHEST ONE-SHOT QUIZ --- */
+  let activeGoldenChest = null;
+  let activeChestQ = null;
+  let chestSaBuf = '';
+
+  function openChest(chestObj) {
+    if (!chestObj || chestObj.opened) return;
+
+    // 1. Normal Chest -> Instant Open & Reward!
+    if (!chestObj.golden) {
+      World3D.markChestResult(chestObj, true);
+      AudioSys.sfx.levelUp();
+      const goldGain = 45 + Math.floor(Math.random() * 55) + SaveData.lv * 8;
+      SaveData.gold += goldGain;
+      let itemMsg = '';
+      const roll = Math.random();
+      if (roll < 0.5) {
+        SaveData.items.tea = (SaveData.items.tea || 0) + 1;
+        itemMsg = ' ＆ 🧃凍檸茶 x1';
+      } else if (roll < 0.85) {
+        SaveData.items.fish = (SaveData.items.fish || 0) + 1;
+        itemMsg = ' ＆ 🍢咖喱魚蛋 x1';
+      }
+      saveGame();
+      Game.updateHUD();
+      toast(`📦 開啟普通寶箱！獲得 💰$${goldGain}${itemMsg}！`);
+      return;
+    }
+
+    // 2. Golden Chest -> One-Attempt DSE Math Quiz!
+    AudioSys.sfx.advantage();
+    activeGoldenChest = chestObj;
+    activeChestQ = MathEngine.generate(chestObj.topicId, true);
+    chestSaBuf = '';
+
+    const letters = ['A', 'B', 'C', 'D'];
+    let inputSection = '';
+    if (activeChestQ.type === 'MC') {
+      inputSection = `<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px;">
+        ${activeChestQ.options.map((opt, idx) => `
+          <button class="mc-opt" onclick="UI.submitGoldenChestMC(${idx})">
+            <span class="mc-letter">${letters[idx]}</span><span>${opt}</span>
+          </button>
+        `).join('')}
+      </div>`;
+    } else {
+      inputSection = `
+        <div style="display:flex;flex-direction:column;gap:8px;margin-top:8px;">
+          <div id="chest-sa-display" style="background:#fff;color:#000;border:3px solid var(--p4-yellow);padding:8px 14px;font-size:21px;font-weight:900;min-height:44px;"></div>
+          <div class="numpad-grid">
+            <button class="num-key" onclick="UI.chestNumKey('7')">7</button>
+            <button class="num-key" onclick="UI.chestNumKey('8')">8</button>
+            <button class="num-key" onclick="UI.chestNumKey('9')">9</button>
+            <button class="num-key func-key" onclick="UI.chestNumKey('DEL')">⌫ 退格</button>
+            <button class="num-key" onclick="UI.chestNumKey('4')">4</button>
+            <button class="num-key" onclick="UI.chestNumKey('5')">5</button>
+            <button class="num-key" onclick="UI.chestNumKey('6')">6</button>
+            <button class="num-key func-key" onclick="UI.chestNumKey('CLR')">C 清除</button>
+            <button class="num-key" onclick="UI.chestNumKey('1')">1</button>
+            <button class="num-key" onclick="UI.chestNumKey('2')">2</button>
+            <button class="num-key" onclick="UI.chestNumKey('3')">3</button>
+            <button class="num-key func-key" onclick="UI.chestNumKey('-')">− 負號</button>
+            <button class="num-key" onclick="UI.chestNumKey('0')">0</button>
+            <button class="num-key func-key" onclick="UI.chestNumKey('.')">.</button>
+            <button class="num-key func-key" onclick="UI.chestNumKey('/')">/</button>
+            <button class="num-key submit-key" style="grid-column:span 1;" onclick="UI.submitGoldenChestSA()">✔ 提交</button>
+          </div>
+        </div>
+      `;
+    }
+
+    const html = `
+      <div style="background:#291800;border-left:4px solid var(--p4-yellow);padding:10px 12px;font-size:13px;">
+        ⚠️ <b>金色寶箱試煉 (One-Attempt Only)</b>：每個金色寶箱<b>只有 1 次回答機會</b>！答對可奪得豐厚金幣、經驗與雙補給品；答錯寶箱將永久鎖死！
+      </div>
+      <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:6px;">
+        <span style="color:var(--p4-yellow);font-weight:900;font-size:13px;">課題：${activeChestQ.topicName}</span>
+        <button type="button" class="lang-pill" onclick="UI.cycleLangMode()">🌐 切換中/英</button>
+      </div>
+      <div class="q-text" style="margin-bottom:4px;">${activeChestQ.questionHtml}</div>
+      <div id="chest-quiz-interactive">${inputSection}</div>
+    `;
+
+    openModal('👑 金色試煉寶箱 — 限一次作答機會！', html);
+    applyBodyLangClass(TeacherConfig.lang);
+  }
+
+  function chestNumKey(k) {
+    AudioSys.sfx.click();
+    if (k === 'DEL') chestSaBuf = chestSaBuf.slice(0, -1);
+    else if (k === 'CLR') chestSaBuf = '';
+    else if (k === '-') chestSaBuf = chestSaBuf.startsWith('-') ? chestSaBuf.slice(1) : '-' + chestSaBuf;
+    else if (k === '.') {
+      if (!chestSaBuf.includes('.') && !chestSaBuf.includes('/')) chestSaBuf += (chestSaBuf === '' || chestSaBuf === '-' ? '0.' : '.');
+    } else if (k === '/') {
+      if (chestSaBuf.length > 0 && chestSaBuf !== '-' && !chestSaBuf.includes('/') && !chestSaBuf.includes('.')) chestSaBuf += '/';
+    } else if (chestSaBuf.length < 12) {
+      chestSaBuf += k;
+    }
+    const el = document.getElementById('chest-sa-display');
+    if (el) el.textContent = chestSaBuf;
+  }
+
+  function submitGoldenChestMC(idx) {
+    if (!activeGoldenChest || !activeChestQ) return;
+    const ok = (idx === activeChestQ.correctIndex);
+    finalizeGoldenChestAttempt(ok, activeChestQ.options[idx]);
+  }
+
+  function submitGoldenChestSA() {
+    if (!activeGoldenChest || !activeChestQ) return;
+    if (!chestSaBuf || chestSaBuf === '-') {
+      toast('請先輸入數字答案！');
+      return;
+    }
+    const val = MathEngine.parseNumericAnswer(chestSaBuf);
+    const ok = !isNaN(val) && Math.abs(val - activeChestQ.numericAnswer) < 1e-4;
+    finalizeGoldenChestAttempt(ok, chestSaBuf);
+  }
+
+  function finalizeGoldenChestAttempt(isCorrect, chosenStr) {
+    const chest = activeGoldenChest;
+    const q = activeChestQ;
+    activeGoldenChest = null;
+    activeChestQ = null;
+
+    recordTopicAttempt(q.topicId, isCorrect);
+    World3D.markChestResult(chest, isCorrect);
+
+    const box = document.getElementById('chest-quiz-interactive');
+    if (!box) return;
+
+    if (isCorrect) {
+      AudioSys.sfx.levelUp();
+      const goldGain = 170 + SaveData.lv * 22;
+      const expGain = 65 + SaveData.lv * 10;
+      SaveData.gold += goldGain;
+      SaveData.exp += expGain;
+      SaveData.items.tea = (SaveData.items.tea || 0) + 1;
+      SaveData.items.fish = (SaveData.items.fish || 0) + 1;
+
+      while (SaveData.exp >= SaveData.lv * 65) {
+        SaveData.exp -= SaveData.lv * 65;
+        SaveData.lv++;
+        SaveData.maxHp += 18; SaveData.maxSp += 8;
+        SaveData.hp = SaveData.maxHp; SaveData.sp = SaveData.maxSp;
+        SaveData.atk += 5;
+      }
+      saveGame();
+      Game.updateHUD();
+
+      box.innerHTML = `
+        <div style="background:#062e18;border:2px solid var(--p4-green);padding:12px;">
+          <div style="color:var(--p4-green);font-size:18px;font-weight:900;margin-bottom:6px;">
+            🎉 解鎖成功！奪得金色寶箱秘寶！
+          </div>
+          <div style="color:var(--p4-yellow);font-weight:900;margin-bottom:8px;">
+            獲得：💰$${goldGain} ＋ ✨${expGain} EXP ＋ 🧃凍檸茶x1 ＋ 🍢魚蛋x1！
+          </div>
+          <div style="font-size:13px;color:#ddd;">${q.steps[0]}<br>${q.steps[1]}</div>
+          <div style="text-align:right;margin-top:10px;">
+            <button class="p4-btn" onclick="UI.closeModal()"><span>收下寶物 ▶</span></button>
+          </div>
+        </div>
+      `;
+    } else {
+      AudioSys.sfx.wrong();
+      saveGame();
+      box.innerHTML = `
+        <div style="background:#290810;border:2px solid var(--p4-red);padding:12px;">
+          <div style="color:var(--p4-red);font-size:17px;font-weight:900;margin-bottom:6px;">
+            🔒 答錯了（你的答案：${chosenStr}）！金色寶箱已永久鎖上！
+          </div>
+          <div style="color:var(--p4-yellow);font-weight:900;margin-bottom:6px;">
+            🎯 正確答案 Correct Answer：${q.correctDisplay}
+          </div>
+          <div style="font-size:13px;color:#eee;line-height:1.5;">
+            📖 ${q.steps[0]}<br>📖 ${q.steps[1]}
+          </div>
+          <div style="text-align:right;margin-top:10px;">
+            <button class="p4-btn secondary" onclick="UI.closeModal()"><span>記下重點並離開</span></button>
+          </div>
+        </div>
+      `;
+    }
   }
 
   /* --- Reset Save Confirmation Modal (Zero alert/confirm) --- */
@@ -5495,6 +5980,11 @@ const UI = (() => {
     applyTeacherSettings,
     openDistrictModal,
     selectDistrict,
+    respawnChestsManual,
+    openChest,
+    chestNumKey,
+    submitGoldenChestMC,
+    submitGoldenChestSA,
     openResetConfirm,
     confirmResetSave
   };
@@ -5507,6 +5997,7 @@ const Game = (() => {
   let state = 'title'; // 'title' | 'explore' | 'battle'
   let pausedForUI = false;
   let nearestNPC = null;
+  let nearestChest = null;
   let slashCooldown = 0;
   let lastFrame = performance.now();
 
@@ -5530,6 +6021,7 @@ const Game = (() => {
     World3D.buildHeroMesh();
     World3D.setPlayerPos(0, 16, Math.PI);
     World3D.spawnStreetEnemies();
+    World3D.spawnTreasureChests();
     updateHUD();
 
     // Play Chapter Intro Story if not yet seen
@@ -5594,15 +6086,17 @@ const Game = (() => {
       3: '最終章：破霧的黎明'
     };
     const dObj = HK_DISTRICTS.find(d => d.id === World3D.getActiveDistrictId()) || HK_DISTRICTS[0];
-    const qEl = document.getElementById('hud-quest');
-    if (SaveData.chapKills < req) {
-      qEl.textContent = `📍${dObj.name}｜${chapTitles[SaveData.chapter]} (${SaveData.chapKills}/${req})`;
-    } else {
-      qEl.textContent = `📍${dObj.name}｜前往街道最深處擊敗章節首領！`;
+    const questEl = document.getElementById('hud-quest');
+    if (questEl) {
+      if (SaveData.chapKills >= req) {
+        questEl.textContent = `📍${dObj.name}｜⚡結界已破！前往北方決戰首領！`;
+      } else {
+        questEl.textContent = `${chapTitles[SaveData.chapter] || chapTitles[1]}：淨化數魔 (${SaveData.chapKills}/${req})`;
+      }
     }
   }
 
-  // Street Sword Slash -> Checks for PLAYER ADVANTAGE!
+  // Street Sword Slash -> Opens nearby Chests OR triggers PLAYER ADVANTAGE!
   function playerSlash(ev) {
     if (ev) ev.stopPropagation();
     if (state !== 'explore' || pausedForUI || slashCooldown > 0) return;
@@ -5616,18 +6110,26 @@ const Game = (() => {
     const fwdX = Math.sin(rotY);
     const fwdZ = Math.cos(rotY);
 
-    // Also allow tapping near an NPC to interact
-    if (nearestNPC && pPos.z > 1.5) {
-      // Only auto-open if very close and no enemies around
+    // 1. Check if slashing a nearby unopened Treasure Chest!
+    const chests = World3D.getChests();
+    for (let i = 0; i < chests.length; i++) {
+      const c = chests[i];
+      if (c.opened) continue;
+      const distC = Math.hypot(c.x - pPos.x, c.z - pPos.z);
+      if (distC <= 3.2) {
+        UI.openChest(c);
+        return;
+      }
     }
 
+    // 2. Check if slashing a Street Shadow Enemy -> PLAYER ADVANTAGE!
     const enemies = World3D.getEnemies();
     for (let i = 0; i < enemies.length; i++) {
       const e = enemies[i];
       const dx = e.mesh.position.x - pPos.x;
       const dz = e.mesh.position.z - pPos.z;
       const dist = Math.hypot(dx, dz);
-      const slashReach = e.isBoss ? 4.4 : 3.6;
+      const slashReach = e.isBoss ? 4.6 : 3.7;
 
       if (dist <= slashReach) {
         const dot = (dx * fwdX + dz * fwdZ) / (dist || 1);
@@ -5737,6 +6239,7 @@ const Game = (() => {
       World3D.buildHKStreet(World3D.getActiveDistrictId());
       World3D.setPlayerPos(0, 14, Math.PI);
       World3D.spawnStreetEnemies();
+      World3D.spawnTreasureChests();
       updateHUD();
       Story.play('ch2Intro');
     } else if (SaveData.chapter === 2) {
@@ -5749,6 +6252,7 @@ const Game = (() => {
       World3D.buildHKStreet(World3D.getActiveDistrictId());
       World3D.setPlayerPos(0, 14, Math.PI);
       World3D.spawnStreetEnemies();
+      World3D.spawnTreasureChests();
       updateHUD();
       Story.play('ch3Intro');
     } else {
@@ -5762,6 +6266,7 @@ const Game = (() => {
       World3D.buildHKStreet(World3D.getActiveDistrictId());
       World3D.setPlayerPos(0, 15, Math.PI);
       World3D.spawnStreetEnemies();
+      World3D.spawnTreasureChests();
       updateHUD();
       Story.play('ending', () => {
         UI.toast(`🏆 恭喜破關！已開啟第 ${SaveData.ngPlus + 1} 周目 (New Game+)！`);
@@ -5771,21 +6276,40 @@ const Game = (() => {
 
   function checkNearestNPC() {
     const pPos = World3D.getPlayerPos();
-    let best = null;
-    let bestDist = 3.3;
+    let bestNpc = null;
+    let bestDist = 3.5;
     World3D.getNPCs().forEach(n => {
       const d = Math.hypot(pPos.x - n.x, pPos.z - n.z);
       if (d < bestDist) {
         bestDist = d;
-        best = n;
+        bestNpc = n;
       }
     });
-    nearestNPC = best;
+    nearestNPC = bestNpc;
+
+    // Also check nearest unopened Chest
+    let bestChest = null;
+    let chestDist = 3.1;
+    World3D.getChests().forEach(c => {
+      if (c.opened) return;
+      const d = Math.hypot(pPos.x - c.x, pPos.z - c.z);
+      if (d < chestDist) {
+        chestDist = d;
+        bestChest = c;
+      }
+    });
+    nearestChest = bestChest;
+
     const btn = document.getElementById('interact-btn');
     if (btn) {
-      if (best && state === 'explore' && !pausedForUI) {
+      if (state === 'explore' && !pausedForUI && bestChest) {
         btn.style.display = 'block';
-        btn.textContent = `💬 ${best.name} [E]`;
+        btn.textContent = bestChest.golden
+          ? '👑 挑戰金色寶箱 (限1次機會) [E]'
+          : '📦 開啟普通寶箱 [E]';
+      } else if (state === 'explore' && !pausedForUI && bestNpc) {
+        btn.style.display = 'block';
+        btn.textContent = `💬 ${bestNpc.name} [E]`;
       } else {
         btn.style.display = 'none';
       }
@@ -5793,7 +6317,12 @@ const Game = (() => {
   }
 
   function triggerNearestNPC() {
-    if (!nearestNPC || state !== 'explore' || pausedForUI) return;
+    if (state !== 'explore' || pausedForUI) return;
+    if (nearestChest && !nearestChest.opened) {
+      UI.openChest(nearestChest);
+      return;
+    }
+    if (!nearestNPC) return;
     AudioSys.sfx.click();
     if (nearestNPC.id === 'shop') UI.openShopModal();
     else if (nearestNPC.id === 'senpai') UI.openSenpaiModal();
