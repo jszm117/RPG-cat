@@ -477,29 +477,46 @@
     flex-direction: column;
     justify-content: space-between;
     padding: 12px;
-    background: linear-gradient(180deg, rgba(0,0,0,0.55) 0%, rgba(0,0,0,0.2) 35%, rgba(0,0,0,0.88) 70%);
+    background: linear-gradient(180deg, rgba(0,0,0,0.08) 0%, rgba(0,0,0,0.04) 46%, rgba(0,0,0,0.88) 72%);
+    pointer-events: none;
+  }
+  #battle-screen .battle-top,
+  #battle-screen .battle-main {
+    pointer-events: auto;
   }
   .battle-top {
     display: flex;
-    justify-content: space-between;
+    justify-content: flex-end;
     align-items: flex-start;
     gap: 10px;
   }
+  /* Floating Enemy HP Bar anchored directly below the 3D Monster */
+  #enemy-under-hud {
+    position: fixed;
+    left: 58%;
+    top: 36%;
+    transform: translate(-50%, 6px) skewX(-8deg);
+    z-index: 31;
+    pointer-events: none;
+  }
   .enemy-hud-box {
-    background: var(--p4-black);
+    background: rgba(10, 10, 10, 0.92);
     border: 3px solid var(--p4-red);
-    padding: 8px 14px;
-    transform: skewX(-8deg);
+    padding: 6px 12px;
     min-width: 210px;
-    max-width: 62%;
-    box-shadow: 4px 4px 0 var(--p4-yellow);
+    max-width: min(300px, 78vw);
+    box-shadow: 4px 4px 0 var(--p4-yellow), 0 8px 18px rgba(0,0,0,0.85);
+    transition: transform 0.12s;
+  }
+  .enemy-hud-box.hit-shake {
+    animation: monsterHudShake 0.32s ease-out;
   }
   .enemy-name-row {
     display: flex;
     justify-content: space-between;
     gap: 8px;
     font-weight: 900;
-    font-size: 14px;
+    font-size: 13px;
     color: var(--p4-white);
   }
   .enemy-topic-badge {
@@ -508,21 +525,103 @@
     color: var(--p4-black);
     font-size: 11px;
     font-weight: 900;
-    padding: 2px 6px;
+    padding: 1px 6px;
     margin-top: 3px;
   }
   .enemy-hp-track {
+    position: relative;
     width: 100%;
     height: 12px;
-    background: #333;
-    border: 1px solid #fff;
+    background: #262626;
+    border: 1.5px solid #fff;
     margin-top: 5px;
+    overflow: hidden;
+  }
+  .enemy-hp-trail {
+    position: absolute;
+    top: 0; left: 0;
+    height: 100%;
+    background: #FFFFFF;
+    width: 100%;
+    transition: width 0.65s ease-out;
   }
   .enemy-hp-fill {
+    position: relative;
+    z-index: 1;
     height: 100%;
     background: linear-gradient(90deg, #FF2A55, #FF9100);
     width: 100%;
-    transition: width 0.3s;
+    transition: width 0.22s ease-out;
+  }
+  /* Floating 3D Combat Damage Popups & Screen Hit Flash */
+  #dmg-popup-layer {
+    position: fixed;
+    inset: 0;
+    z-index: 65;
+    pointer-events: none;
+    overflow: hidden;
+  }
+  .dmg-popup {
+    position: absolute;
+    transform: translate(-50%, -50%) skewX(-10deg);
+    font-weight: 900;
+    text-align: center;
+    pointer-events: none;
+    white-space: nowrap;
+    animation: dmgPopAnim 1.05s cubic-bezier(0.18, 0.89, 0.32, 1.28) forwards;
+  }
+  .dmg-popup .dmg-tag {
+    display: inline-block;
+    background: var(--p4-black);
+    color: var(--p4-yellow);
+    border: 2px solid var(--p4-yellow);
+    padding: 1px 8px;
+    font-size: 12px;
+    letter-spacing: 1px;
+    margin-bottom: 2px;
+    box-shadow: 3px 3px 0 rgba(0,0,0,0.85);
+  }
+  .dmg-popup .dmg-num {
+    display: block;
+    font-size: clamp(32px, 6.5vw, 52px);
+    line-height: 1;
+    color: var(--p4-yellow);
+    -webkit-text-stroke: 2.5px var(--p4-black);
+    text-shadow: 4px 4px 0 var(--p4-red), 0 0 18px rgba(255,230,0,0.85);
+  }
+  .dmg-popup.crit .dmg-num {
+    font-size: clamp(38px, 7.5vw, 60px);
+    color: #FFFFFF;
+    text-shadow: 4px 4px 0 var(--p4-red), 7px 7px 0 var(--p4-yellow);
+  }
+  .dmg-popup.enemy-atk .dmg-tag {
+    background: var(--p4-red);
+    color: var(--p4-white);
+    border-color: var(--p4-white);
+  }
+  .dmg-popup.enemy-atk .dmg-num {
+    color: var(--p4-red);
+    text-shadow: 4px 4px 0 var(--p4-black), 0 0 16px rgba(255,42,85,0.9);
+  }
+  #battle-hit-flash {
+    position: fixed;
+    inset: 0;
+    z-index: 62;
+    pointer-events: none;
+    opacity: 0;
+    transition: opacity 0.18s ease-out;
+  }
+  @keyframes dmgPopAnim {
+    0%   { opacity: 0; transform: translate(-50%, -20%) scale(0.35) skewX(-10deg); }
+    22%  { opacity: 1; transform: translate(-50%, -65%) scale(1.22) skewX(-10deg); }
+    45%  { opacity: 1; transform: translate(-50%, -80%) scale(1.0) skewX(-10deg); }
+    100% { opacity: 0; transform: translate(-50%, -135%) scale(0.92) skewX(-10deg); }
+  }
+  @keyframes monsterHudShake {
+    0%, 100% { transform: translate(-50%, 6px) skewX(-8deg); }
+    20% { transform: translate(calc(-50% - 9px), 4px) skewX(-8deg); }
+    45% { transform: translate(calc(-50% + 9px), 8px) skewX(-8deg); }
+    70% { transform: translate(calc(-50% - 5px), 5px) skewX(-8deg); }
   }
   .combo-box {
     background: var(--p4-yellow);
@@ -1137,19 +1236,23 @@
 </div>
 
 <!-- Battle Screen -->
+<div id="battle-hit-flash"></div>
+<div id="dmg-popup-layer"></div>
 <div id="battle-screen">
-  <div class="battle-top">
-    <div class="enemy-hud-box">
-      <div class="enemy-name-row">
-        <span id="b-enemy-name">迷霧數魔 Lv.1</span>
-        <span id="b-enemy-hp-txt">120/120</span>
-      </div>
-      <div id="b-enemy-topic" class="enemy-topic-badge">課題：Percentages 百分比</div>
-      <div class="enemy-hp-track">
-        <div id="b-enemy-hp-fill" class="enemy-hp-fill"></div>
-      </div>
+  <!-- Enemy HP & Shield anchored right underneath the 3D Monster -->
+  <div id="enemy-under-hud" class="enemy-hud-box">
+    <div class="enemy-name-row">
+      <span id="b-enemy-name">迷霧數魔 Lv.1</span>
+      <span id="b-enemy-hp-txt">120/120</span>
     </div>
+    <div class="enemy-hp-track">
+      <div id="b-enemy-hp-trail" class="enemy-hp-trail"></div>
+      <div id="b-enemy-hp-fill" class="enemy-hp-fill"></div>
+    </div>
+    <div id="b-enemy-topic" class="enemy-topic-badge">課題：Percentages 百分比</div>
+  </div>
 
+  <div class="battle-top">
     <div class="combo-box" id="b-combo-box">
       <div style="font-size:10px;font-weight:900;">COMBO</div>
       <div class="combo-num" id="b-combo-num">0</div>
@@ -3173,6 +3276,7 @@ const World3D = (() => {
   let envGroup = null, ambLight = null, dirLight = null;
   let currentDistrictId = '';
   let animatedProps = [];
+  let blockMeshes = [];
   let playerGroup, playerLimbs = {}, weaponMeshGroup;
   let enemies = [];
   let npcs = [];
@@ -3181,6 +3285,28 @@ const World3D = (() => {
   let slashAnimTimer = 0;
   let bossBarrierMesh = null;
   let barrierToastCooldown = 0;
+
+  // 3D Face-to-Face Battle Stage State
+  let battleStage = {
+    active: false,
+    savedPos: null,
+    savedRot: Math.PI,
+    centerX: 0,
+    centerZ: 0,
+    heroBase: new THREE.Vector3(),
+    enemyBase: new THREE.Vector3(),
+    group: null,
+    enemyMesh: null,
+    enemyBody: null,
+    enemyRing: null,
+    enemyScale: 1,
+    heroAtkTimer: 0,
+    enemyAtkTimer: 0,
+    enemyHitTimer: 0,
+    heroHitTimer: 0,
+    camShake: 0,
+    hiddenEnvObjs: []
+  };
 
   // Expanded Open-Grid City Map!
   // 3 North-South Avenues (West X:-31, Center X:0, East X:+31) + Cross Streets & Central Landmark Plaza!
@@ -3419,6 +3545,7 @@ const World3D = (() => {
 
   function clearEnvGroup() {
     animatedProps = [];
+    blockMeshes = [];
     if (!envGroup) return;
     envGroup.traverse(obj => {
       if (obj.geometry) obj.geometry.dispose();
@@ -3545,24 +3672,27 @@ const World3D = (() => {
     scene.fog.density = targetId === 'london' ? 0.0155 : 0.0125;
 
     // 3. Construct Solid 3D City Blocks (matching CITY_BLOCKS colliders!) + Outer Skyline
-    const bldgMat = new THREE.MeshStandardMaterial({ color: th.bldg, roughness: 0.82 });
     const curbMat = new THREE.MeshStandardMaterial({ color: 0x3a3a44 });
 
     CITY_BLOCKS.forEach((b, idx) => {
       const w = b.maxX - b.minX;
       const d = b.maxZ - b.minZ;
       const cx = (b.minX + b.maxX) / 2;
-      const cz = (b.minZ + b.maxZ) / 2;
+      const cz = (b.minZ + b.minZ) / 2;
+      const realCz = (b.minZ + b.maxZ) / 2;
 
       // Sidewalk Curb Plinth
       const curb = new THREE.Mesh(new THREE.BoxGeometry(w + 0.8, 0.4, d + 0.8), curbMat);
-      curb.position.set(cx, 0.2, cz);
+      curb.position.set(cx, 0.2, realCz);
       envGroup.add(curb);
 
-      // Main Architectural Block
-      const tower = new THREE.Mesh(new THREE.BoxGeometry(w - 0.6, b.h, d - 0.6), bldgMat);
-      tower.position.set(cx, b.h / 2, cz);
+      // Per-block material so buildings between camera & hero can turn semi-transparent!
+      const towerMat = new THREE.MeshStandardMaterial({ color: th.bldg, roughness: 0.82 });
+      const tower = new THREE.Mesh(new THREE.BoxGeometry(w - 0.6, b.h, d - 0.6), towerMat);
+      tower.position.set(cx, b.h / 2, realCz);
       envGroup.add(tower);
+
+      const fadeParts = [tower];
 
       // Glowing Rooftop Trim or Rainbow Balconies
       if (targetId === 'ssp') {
@@ -3572,24 +3702,29 @@ const World3D = (() => {
             new THREE.BoxGeometry(w - 0.3, 1.3, d - 0.3),
             new THREE.MeshBasicMaterial({ color: rCols[(fl + idx) % rCols.length] })
           );
-          stripe.position.set(cx, 3.2 + fl * 3.2, cz);
+          stripe.position.set(cx, 3.2 + fl * 3.2, realCz);
           envGroup.add(stripe);
+          fadeParts.push(stripe);
         }
       } else {
         const crown = new THREE.Mesh(
           new THREE.BoxGeometry(w - 0.2, 0.55, d - 0.2),
           new THREE.MeshBasicMaterial({ color: idx % 2 === 0 ? th.roof : th.win })
         );
-        crown.position.set(cx, b.h + 0.1, cz);
+        crown.position.set(cx, b.h + 0.1, realCz);
         envGroup.add(crown);
+        fadeParts.push(crown);
       }
+
+      blockMeshes.push({ bounds: b, meshes: fadeParts });
     });
 
-    // Outer Perimeter Backdrop Buildings (Left X = -45, Right X = +45)
+    // Outer Perimeter Backdrop Buildings (Left X = -47, Right X = +47)
+    const outerBldgMat = new THREE.MeshStandardMaterial({ color: th.bldg, roughness: 0.82 });
     for (let z = 18; z >= -92; z -= 18) {
-      [-45, 45].forEach((bx, sIdx) => {
+      [-47, 47].forEach((bx, sIdx) => {
         const h = 20 + ((Math.abs(z * 7) + sIdx * 5) % 14);
-        const ob = new THREE.Mesh(new THREE.BoxGeometry(7, h, 14), bldgMat);
+        const ob = new THREE.Mesh(new THREE.BoxGeometry(7, h, 14), outerBldgMat);
         ob.position.set(bx, h / 2, z);
         envGroup.add(ob);
       });
@@ -4267,12 +4402,367 @@ const World3D = (() => {
     if (slashEffectMesh) slashEffectMesh.material.opacity = 0.9;
   }
 
+  /* --------------------------------------------------------------------------
+     3D FACE-TO-FACE BATTLE STAGE & IMPACT ANIMATIONS
+     -------------------------------------------------------------------------- */
+  function buildBattleEnemyMesh(enemyCfg) {
+    if (battleStage.group) {
+      scene.remove(battleStage.group);
+      battleStage.group = null;
+    }
+    const stageGrp = new THREE.Group();
+    const isBoss = !!enemyCfg.isBoss;
+    const isTrainer = !!enemyCfg.isTrainer;
+    const sc = isBoss ? 1.55 : 1.18;
+    battleStage.enemyScale = sc;
+
+    // P4 Tactical Duel Arena Ring on Ground
+    const arenaOuter = new THREE.Mesh(
+      new THREE.RingGeometry(3.4, 3.85, 36),
+      new THREE.MeshBasicMaterial({ color: 0xFFE600, side: THREE.DoubleSide, transparent: true, opacity: 0.72 })
+    );
+    arenaOuter.rotation.x = -Math.PI / 2;
+    arenaOuter.position.set(battleStage.centerX, 0.04, battleStage.centerZ);
+    stageGrp.add(arenaOuter);
+
+    // Build 3D Battle Monster right in front of Hero
+    const eGrp = new THREE.Group();
+    const coreColor = isTrainer ? 0xE11D48 : (isBoss ? 0xFF2A55 : 0x181824);
+    const accentColor = isBoss ? 0xFFE600 : (isTrainer ? 0x00E5FF : 0xFF2A55);
+
+    const shadowPool = new THREE.Mesh(
+      new THREE.CircleGeometry(1.15 * sc, 22),
+      new THREE.MeshBasicMaterial({ color: 0x000000, transparent: true, opacity: 0.8 })
+    );
+    shadowPool.rotation.x = -Math.PI / 2;
+    shadowPool.position.y = 0.03;
+    eGrp.add(shadowPool);
+
+    const bodyGeo = isBoss
+      ? new THREE.DodecahedronGeometry(1.05 * sc, 0)
+      : new THREE.OctahedronGeometry(0.95 * sc, 0);
+    const bodyMat = new THREE.MeshLambertMaterial({ color: coreColor });
+    const bodyMesh = new THREE.Mesh(bodyGeo, bodyMat);
+    bodyMesh.position.y = 1.45 * sc;
+    eGrp.add(bodyMesh);
+
+    const ringMat = new THREE.MeshBasicMaterial({ color: accentColor });
+    const ring = new THREE.Mesh(
+      new THREE.TorusGeometry(1.25 * sc, 0.08 * sc, 8, 24),
+      ringMat
+    );
+    ring.position.y = 1.45 * sc;
+    eGrp.add(ring);
+
+    const mask = new THREE.Mesh(
+      new THREE.BoxGeometry(0.84 * sc, 0.62 * sc, 0.16 * sc),
+      new THREE.MeshBasicMaterial({ color: 0xFFFFFF })
+    );
+    mask.position.set(0, 1.5 * sc, 0.85 * sc);
+    const eyeMat = new THREE.MeshBasicMaterial({ color: accentColor });
+    const eyeL = new THREE.Mesh(new THREE.BoxGeometry(0.2 * sc, 0.12 * sc, 0.2 * sc), eyeMat);
+    const eyeR = eyeL.clone();
+    eyeL.position.set(-0.22 * sc, 1.55 * sc, 0.9 * sc);
+    eyeR.position.set(0.22 * sc, 1.55 * sc, 0.9 * sc);
+    eGrp.add(mask, eyeL, eyeR);
+
+    eGrp.position.copy(battleStage.enemyBase);
+    eGrp.lookAt(battleStage.heroBase.x, 0, battleStage.heroBase.z);
+    stageGrp.add(eGrp);
+    scene.add(stageGrp);
+
+    battleStage.group = stageGrp;
+    battleStage.enemyMesh = eGrp;
+    battleStage.enemyBody = bodyMesh;
+    battleStage.enemyRing = ring;
+  }
+
+  function enterBattleStage(enemyCfg) {
+    if (!playerGroup) return;
+    if (!battleStage.active) {
+      battleStage.savedPos = playerGroup.position.clone();
+      battleStage.savedRot = playerGroup.rotation.y;
+    }
+    battleStage.active = true;
+    battleStage.heroAtkTimer = 0;
+    battleStage.enemyAtkTimer = 0;
+    battleStage.enemyHitTimer = 0;
+    battleStage.heroHitTimer = 0;
+    battleStage.camShake = 0;
+
+    // Stage center at current street spot (clamped inside road bounds)
+    const cx = Math.max(-34, Math.min(34, battleStage.savedPos.x));
+    const cz = Math.max(-86, Math.min(18, battleStage.savedPos.z));
+    battleStage.centerX = cx;
+    battleStage.centerZ = cz;
+
+    const isPortrait = window.innerHeight > window.innerWidth;
+    const xSpread = isPortrait ? 1.15 : 1.55;
+    battleStage.heroBase.set(cx - xSpread, 0, cz + 1.15);
+    battleStage.enemyBase.set(cx + xSpread, 0, cz - 1.25);
+
+    playerGroup.position.copy(battleStage.heroBase);
+    playerGroup.rotation.y = Math.atan2(
+      battleStage.enemyBase.x - battleStage.heroBase.x,
+      battleStage.enemyBase.z - battleStage.heroBase.z
+    );
+
+    // Hide street patrol clutter during 1v1 duel & temporarily hide any street prop blocking camera
+    enemies.forEach(e => { e.mesh.visible = false; });
+    npcs.forEach(n => { n.mesh.visible = false; });
+    chests.forEach(c => { c.mesh.visible = false; });
+    if (bossBarrierMesh) bossBarrierMesh.visible = false;
+
+    // Restore previously hidden props first, then hide props too close to duel stage
+    battleStage.hiddenEnvObjs.forEach(o => { o.visible = true; });
+    battleStage.hiddenEnvObjs = [];
+    if (envGroup) {
+      envGroup.children.forEach((child, idx) => {
+        if (idx === 0) return; // keep ground road!
+        const dx = child.position.x - cx;
+        const dz = child.position.z - (cz + 2.5);
+        if (Math.hypot(dx, dz) < 7.5 && child.position.y < 6) {
+          if (child.visible) {
+            child.visible = false;
+            battleStage.hiddenEnvObjs.push(child);
+          }
+        }
+      });
+    }
+
+    buildBattleEnemyMesh(enemyCfg);
+  }
+
+  function exitBattleStage() {
+    if (!battleStage.active) return;
+    battleStage.active = false;
+    if (battleStage.group) {
+      scene.remove(battleStage.group);
+      battleStage.group = null;
+      battleStage.enemyMesh = null;
+    }
+    battleStage.hiddenEnvObjs.forEach(o => { o.visible = true; });
+    battleStage.hiddenEnvObjs = [];
+
+    enemies.forEach(e => { e.mesh.visible = true; });
+    npcs.forEach(n => { n.mesh.visible = true; });
+    chests.forEach(c => { c.mesh.visible = true; });
+
+    if (playerGroup && battleStage.savedPos) {
+      playerGroup.position.copy(battleStage.savedPos);
+      playerGroup.rotation.y = battleStage.savedRot;
+    }
+  }
+
+  function playBattleHeroAttack(isCrit = false) {
+    battleStage.heroAtkTimer = 0.52;
+    battleStage.enemyHitTimer = 0.45;
+    battleStage.camShake = isCrit ? 0.36 : 0.22;
+    triggerSlashVisual();
+
+    // Flash screen gold/white briefly
+    const flash = document.getElementById('battle-hit-flash');
+    if (flash) {
+      flash.style.background = isCrit
+        ? 'radial-gradient(circle, rgba(255,230,0,0.45) 0%, rgba(255,42,85,0.25) 100%)'
+        : 'rgba(255,255,255,0.25)';
+      flash.style.opacity = '1';
+      setTimeout(() => { flash.style.opacity = '0'; }, 140);
+    }
+    const hudBox = document.getElementById('enemy-under-hud');
+    if (hudBox) {
+      hudBox.classList.remove('hit-shake');
+      void hudBox.offsetWidth;
+      hudBox.classList.add('hit-shake');
+    }
+  }
+
+  function playBattleEnemyAttack() {
+    battleStage.enemyAtkTimer = 0.50;
+    battleStage.heroHitTimer = 0.45;
+    battleStage.camShake = 0.30;
+
+    // Crimson impact vignette
+    const flash = document.getElementById('battle-hit-flash');
+    if (flash) {
+      flash.style.background = 'radial-gradient(circle, rgba(255,42,85,0.15) 30%, rgba(255,0,40,0.55) 100%)';
+      flash.style.opacity = '1';
+      setTimeout(() => { flash.style.opacity = '0'; }, 200);
+    }
+  }
+
+  function spawnDamagePopup(targetType, amount, badgeText = '', isCrit = false) {
+    const layer = document.getElementById('dmg-popup-layer');
+    if (!layer || !camera) return;
+
+    const worldPos = new THREE.Vector3();
+    if (targetType === 'enemy' && battleStage.enemyMesh) {
+      worldPos.copy(battleStage.enemyMesh.position);
+      worldPos.y += 1.9 * battleStage.enemyScale;
+    } else if (playerGroup) {
+      worldPos.copy(playerGroup.position);
+      worldPos.y += 2.2;
+    }
+
+    worldPos.project(camera);
+    const sx = Math.max(80, Math.min(window.innerWidth - 80, (worldPos.x * 0.5 + 0.5) * window.innerWidth));
+    const sy = Math.max(60, Math.min(window.innerHeight * 0.55, (-worldPos.y * 0.5 + 0.5) * window.innerHeight));
+
+    const el = document.createElement('div');
+    el.className = `dmg-popup${isCrit ? ' crit' : ''}${targetType === 'player' ? ' enemy-atk' : ''}`;
+    el.style.left = `${sx}px`;
+    el.style.top = `${sy}px`;
+    const prefix = targetType === 'player' ? `-${amount} HP` : `-${amount}`;
+    el.innerHTML = `${badgeText ? `<span class="dmg-tag">${badgeText}</span>` : ''}<span class="dmg-num">${prefix}</span>`;
+    layer.appendChild(el);
+    setTimeout(() => { el.remove(); }, 1100);
+  }
+
+  // Smoothly make any City Block between Camera and Target semi-transparent so Hero/Monster NEVER disappear!
+  function updateBuildingTransparency(focusX, focusZ) {
+    if (!camera) return;
+    const camX = camera.position.x;
+    const camZ = camera.position.z;
+    const midX = (camX + focusX) * 0.5;
+    const midZ = (camZ + focusZ) * 0.5;
+
+    for (let i = 0; i < blockMeshes.length; i++) {
+      const bm = blockMeshes[i];
+      const b = bm.bounds;
+      const pad = 1.8;
+      const hitCam = camX >= b.minX - pad && camX <= b.maxX + pad && camZ >= b.minZ - pad && camZ <= b.maxZ + pad;
+      const hitMid = midX >= b.minX - pad && midX <= b.maxX + pad && midZ >= b.minZ - pad && midZ <= b.maxZ + pad;
+      const hitNearBattle = battleStage.active &&
+        focusX >= b.minX - 6 && focusX <= b.maxX + 6 && focusZ >= b.minZ - 6 && focusZ <= b.maxZ + 10;
+      const shouldFade = hitCam || hitMid || hitNearBattle;
+
+      bm.meshes.forEach(m => {
+        const targetOp = shouldFade ? 0.16 : 1.0;
+        if (shouldFade) {
+          m.material.transparent = true;
+          m.material.opacity += (targetOp - m.material.opacity) * 0.25;
+        } else if (m.material.transparent) {
+          m.material.opacity += (1.0 - m.material.opacity) * 0.2;
+          if (m.material.opacity > 0.98) {
+            m.material.opacity = 1.0;
+            m.material.transparent = false;
+          }
+        }
+      });
+    }
+  }
+
   function update(dt, moveVec, isExploring) {
     const t = clock.elapsedTime;
     if (barrierToastCooldown > 0) barrierToastCooldown -= dt;
 
     const bossUnlocked = Game.isBossUnlocked();
-    if (bossBarrierMesh) bossBarrierMesh.visible = !bossUnlocked;
+    if (bossBarrierMesh) bossBarrierMesh.visible = !battleStage.active && !bossUnlocked;
+
+    // 3D Battle Stage Mode: Hero vs Monster Face-to-Face + Monster Feet HP Bar!
+    if (battleStage.active && playerGroup) {
+      playerLimbs.tailPivot.rotation.y = Math.sin(t * 6.5) * 0.45;
+      playerLimbs.legL.rotation.x *= 0.8;
+      playerLimbs.legR.rotation.x *= 0.8;
+
+      // Hero Lunge Attack Animation
+      if (battleStage.heroAtkTimer > 0) {
+        battleStage.heroAtkTimer = Math.max(0, battleStage.heroAtkTimer - dt);
+        const prog = 1 - battleStage.heroAtkTimer / 0.52;
+        const lunge = Math.sin(prog * Math.PI);
+        playerGroup.position.lerpVectors(battleStage.heroBase, battleStage.enemyBase, lunge * 0.68);
+      } else if (battleStage.heroHitTimer > 0) {
+        battleStage.heroHitTimer = Math.max(0, battleStage.heroHitTimer - dt);
+        const knock = Math.sin((battleStage.heroHitTimer / 0.45) * Math.PI) * 0.55;
+        playerGroup.position.set(
+          battleStage.heroBase.x - knock + (Math.random() - 0.5) * 0.15,
+          0,
+          battleStage.heroBase.z + knock * 0.5
+        );
+      } else {
+        playerGroup.position.lerp(battleStage.heroBase, 10 * dt);
+      }
+
+      // Weapon Slash Swing in Battle
+      if (slashAnimTimer > 0) {
+        slashAnimTimer -= dt;
+        const p = 1 - Math.max(0, slashAnimTimer) / 0.26;
+        playerLimbs.armRPivot.rotation.x = -1.5 + p * 2.4;
+        playerLimbs.armRPivot.rotation.y = -0.9 + p * 1.8;
+        slashEffectMesh.material.opacity = Math.max(0, (1 - p) * 0.92);
+        if (slashAnimTimer <= 0) {
+          playerLimbs.armRPivot.rotation.set(0, 0, 0);
+          slashEffectMesh.material.opacity = 0;
+        }
+      }
+
+      // Battle Monster Idle, Lunge & Hit Recoil
+      if (battleStage.enemyMesh) {
+        const sc = battleStage.enemyScale;
+        battleStage.enemyRing.rotation.x = t * 2.6;
+        battleStage.enemyRing.rotation.y = t * 2.0;
+        battleStage.enemyBody.position.y = (1.45 + Math.sin(t * 4.5) * 0.14) * sc;
+
+        if (battleStage.enemyAtkTimer > 0) {
+          battleStage.enemyAtkTimer = Math.max(0, battleStage.enemyAtkTimer - dt);
+          const prog = 1 - battleStage.enemyAtkTimer / 0.50;
+          const lunge = Math.sin(prog * Math.PI);
+          battleStage.enemyMesh.position.lerpVectors(battleStage.enemyBase, battleStage.heroBase, lunge * 0.68);
+        } else if (battleStage.enemyHitTimer > 0) {
+          battleStage.enemyHitTimer = Math.max(0, battleStage.enemyHitTimer - dt);
+          const recoil = Math.sin((battleStage.enemyHitTimer / 0.45) * Math.PI) * 0.6;
+          battleStage.enemyMesh.position.set(
+            battleStage.enemyBase.x + recoil + (Math.random() - 0.5) * 0.22,
+            0,
+            battleStage.enemyBase.z - recoil * 0.45
+          );
+          battleStage.enemyBody.material.emissive?.setHex(0xFFFFFF);
+        } else {
+          battleStage.enemyMesh.position.lerp(battleStage.enemyBase, 10 * dt);
+          battleStage.enemyBody.material.emissive?.setHex(0x000000);
+        }
+
+        // Project Monster HP Bar directly below the 3D Monster's feet!
+        const underHud = document.getElementById('enemy-under-hud');
+        if (underHud) {
+          const footPos = new THREE.Vector3(
+            battleStage.enemyBase.x,
+            -0.08,
+            battleStage.enemyBase.z
+          );
+          footPos.project(camera);
+          const sx = Math.max(125, Math.min(window.innerWidth - 125, (footPos.x * 0.5 + 0.5) * window.innerWidth));
+          const sy = Math.max(52, Math.min(window.innerHeight * 0.43, (-footPos.y * 0.5 + 0.5) * window.innerHeight));
+          underHud.style.left = `${sx}px`;
+          underHud.style.top = `${sy}px`;
+        }
+      }
+
+      // Dynamic Over-the-Shoulder Battle Camera (keeps Hero & Monster in upper half above Question UI!)
+      const isPortrait = window.innerHeight > window.innerWidth;
+      const targetCamX = battleStage.centerX - 0.25;
+      const targetCamY = isPortrait ? 4.5 : 3.45;
+      const targetCamZ = battleStage.centerZ + (isPortrait ? 8.1 : 6.0);
+
+      let shakeX = 0, shakeY = 0;
+      if (battleStage.camShake > 0) {
+        battleStage.camShake = Math.max(0, battleStage.camShake - dt);
+        const mag = battleStage.camShake * 1.1;
+        shakeX = (Math.random() - 0.5) * mag;
+        shakeY = (Math.random() - 0.5) * mag;
+      }
+
+      camera.position.x += (targetCamX - camera.position.x) * 9 * dt + shakeX;
+      camera.position.y += (targetCamY - camera.position.y) * 9 * dt + shakeY;
+      camera.position.z += (targetCamZ - camera.position.z) * 9 * dt;
+      camera.lookAt(
+        battleStage.centerX + 0.2,
+        isPortrait ? -1.15 : -0.55,
+        battleStage.centerZ - 0.35
+      );
+
+      updateBuildingTransparency(battleStage.centerX, battleStage.centerZ);
+    }
 
     if (isExploring && playerGroup) {
       // Ensure player is never trapped behind a newly-active Boss barrier
@@ -4325,14 +4815,16 @@ const World3D = (() => {
         }
       }
 
-      // Update Camera (Adaptive Portrait vs Landscape)
+      // Update Camera (1:1 X tracking so Hero NEVER disappears off-screen on West/East avenues!)
       const isPortrait = window.innerHeight > window.innerWidth;
       const camDist = isPortrait ? 13.5 : 10.2;
       const camHeight = isPortrait ? 11.5 : 8.2;
-      camera.position.x += (playerGroup.position.x * 0.65 - camera.position.x) * 8 * dt;
+      camera.position.x += (playerGroup.position.x - camera.position.x) * 8 * dt;
       camera.position.y += (camHeight - camera.position.y) * 8 * dt;
       camera.position.z += (playerGroup.position.z + camDist - camera.position.z) * 8 * dt;
-      camera.lookAt(playerGroup.position.x * 0.5, 1.3, playerGroup.position.z - 2.2);
+      camera.lookAt(playerGroup.position.x, 1.3, playerGroup.position.z - 2.2);
+
+      updateBuildingTransparency(playerGroup.position.x, playerGroup.position.z);
 
       // Update Enemies Patrol, Vision Cone Detection & Ambush Collision
       const px = playerGroup.position.x;
@@ -4556,6 +5048,12 @@ const World3D = (() => {
     markChestResult,
     removeEnemy,
     triggerSlashVisual,
+    enterBattleStage,
+    exitBattleStage,
+    buildBattleEnemyMesh,
+    playBattleHeroAttack,
+    playBattleEnemyAttack,
+    spawnDamagePopup,
     getPlayerPos: () => playerGroup ? playerGroup.position : new THREE.Vector3(),
     getPlayerRotY: () => playerGroup ? playerGroup.rotation.y : 0,
     setPlayerPos: (x, z, rotY = Math.PI) => {
@@ -4720,6 +5218,7 @@ const Battle = (() => {
   let combo = 0;
   let timerLeft = 35;
   let timerInterval = null;
+  let feedbackDelayTimer = null;
   let used5050 = false;
   let usedTime = false;
 
@@ -4732,16 +5231,27 @@ const Battle = (() => {
     firstStrikeBonus = (mode === 'advantage');
     extraTimeBonus = (mode === 'advantage') ? 10 : 0;
     combo = 0;
+    if (feedbackDelayTimer) { clearTimeout(feedbackDelayTimer); feedbackDelayTimer = null; }
     Game.state = 'battle';
 
     document.getElementById('hud').style.display = 'none';
     document.getElementById('battle-screen').style.display = 'flex';
     AudioSys.startBGM(enemyData.isBoss ? 'boss' : 'battle');
 
-    // Handle Enemy Ambush Pre-emptive Hit
+    // Stage 3D Monster directly in front of Hero!
+    World3D.enterBattleStage(enemyData);
+    const trailEl = document.getElementById('b-enemy-hp-trail');
+    if (trailEl) trailEl.style.width = '100%';
+
+    // Handle Enemy Ambush Pre-emptive Hit with 3D Lunge & Damage Popup
     if (mode === 'ambush') {
       const ambushDmg = Math.max(8, Math.round(enemyData.atk * 0.65));
       SaveData.hp = Math.max(1, SaveData.hp - ambushDmg);
+      setTimeout(() => {
+        if (!active) return;
+        World3D.playBattleEnemyAttack();
+        World3D.spawnDamagePopup('player', ambushDmg, 'AMBUSH 偷襲!', false);
+      }, 220);
       UI.toast(`⚠️ 遭數魔偷襲！先損失 ${ambushDmg} HP！`);
     } else if (mode === 'advantage') {
       SaveData.sp = Math.min(SaveData.maxSp, SaveData.sp + 10);
@@ -4759,9 +5269,13 @@ const Battle = (() => {
     const tObj = TOPICS.find(t => t.id === enemyData.topicId) || TOPICS[0];
     document.getElementById('b-enemy-name').textContent = enemyData.name;
     document.getElementById('b-enemy-hp-txt').textContent = `${Math.max(0, enemyData.hp)}/${enemyData.maxHp}`;
-    document.getElementById('b-enemy-topic').textContent = `課題護盾：${tObj.zh} (${tObj.en})`;
+    document.getElementById('b-enemy-topic').textContent = `護盾：${tObj.zh} (${tObj.en})`;
     const pct = Math.max(0, Math.min(100, (enemyData.hp / enemyData.maxHp) * 100));
     document.getElementById('b-enemy-hp-fill').style.width = `${pct}%`;
+    setTimeout(() => {
+      const trail = document.getElementById('b-enemy-hp-trail');
+      if (trail) trail.style.width = `${pct}%`;
+    }, 180);
 
     document.getElementById('b-combo-num').textContent = combo;
     document.getElementById('b-player-hp').textContent = `${SaveData.hp}/${SaveData.maxHp}`;
@@ -5001,17 +5515,22 @@ const Battle = (() => {
 
   function evaluateAnswer(isCorrect, chosenStr) {
     clearTimer();
+    if (feedbackDelayTimer) { clearTimeout(feedbackDelayTimer); feedbackDelayTimer = null; }
     recordTopicAttempt(currentQ.topicId, isCorrect);
 
+    // Hide Question Panel first so Player clearly sees the 3D Clash, HP Drop & Floating Damage Number!
     document.getElementById('battle-question-panel').style.display = 'none';
     const fbPanel = document.getElementById('battle-feedback-panel');
     const fbTitle = document.getElementById('fb-title');
     const fbSteps = document.getElementById('fb-steps');
-    fbPanel.style.display = 'block';
+    fbPanel.style.display = 'none';
 
     if (isCorrect) {
       combo++;
-      AudioSys.sfx.correct(combo);
+      AudioSys.sfx.slash();
+      setTimeout(() => AudioSys.sfx.hit(), 90);
+      setTimeout(() => AudioSys.sfx.correct(combo), 160);
+
       if (currentCmd === 'normal') {
         SaveData.sp = Math.min(SaveData.maxSp, SaveData.sp + 5);
       }
@@ -5019,11 +5538,20 @@ const Battle = (() => {
       const skillMult = currentCmd === 'skill' ? 2.2 : 1.0;
       const comboStep = SaveData.senpaiLv >= 5 ? 0.22 : 0.15;
       const comboMult = 1 + (combo - 1) * comboStep;
+      const wasAdv = firstStrikeBonus;
       const advMult = firstStrikeBonus ? 2.0 : 1.0;
       firstStrikeBonus = false;
 
       const dmg = Math.round(SaveData.atk * skillMult * comboMult * advMult * (0.95 + Math.random() * 0.1));
       enemyData.hp = Math.max(0, enemyData.hp - dmg);
+
+      const isHeavyHit = currentCmd === 'skill' || wasAdv || combo >= 3;
+      const tags = [];
+      if (wasAdv) tags.push('FIRST STRIKE 2x');
+      if (currentCmd === 'skill') tags.push('5** 秘劍斬');
+      if (combo >= 2) tags.push(`${combo} COMBO`);
+      World3D.playBattleHeroAttack(isHeavyHit);
+      World3D.spawnDamagePopup('enemy', dmg, tags.join('・') || 'HIT 命中!', isHeavyHit);
 
       // Final Boss / Endless Boss shifts math topic shield when hit!
       let shiftMsg = '';
@@ -5035,7 +5563,7 @@ const Battle = (() => {
 
       fbPanel.classList.add('correct');
       fbTitle.style.color = '#00E676';
-      fbTitle.innerHTML = `⭕ Correct 答對了！(${combo} COMBO) Dealt 斬出 ${dmg} DMG！`;
+      fbTitle.innerHTML = `⭕ Correct 答對了！(${combo} COMBO) 斬出 -${dmg} 傷害！`;
       fbSteps.innerHTML = `<div>✔ Answer 正確答案：<b>${currentQ.correctDisplay}</b>${shiftMsg}</div>
         <div style="color:#ddd;font-size:13px;margin-top:6px;">${currentQ.steps[0]}</div>
         <div style="color:#ddd;font-size:13px;margin-top:4px;">${currentQ.steps[1]}</div>`;
@@ -5047,9 +5575,12 @@ const Battle = (() => {
       const enemyDmg = Math.max(6, Math.round(enemyData.atk * (0.9 + Math.random() * 0.2)));
       SaveData.hp = Math.max(0, SaveData.hp - enemyDmg);
 
+      World3D.playBattleEnemyAttack();
+      World3D.spawnDamagePopup('player', enemyDmg, 'COUNTER 數魔反擊!', false);
+
       fbPanel.classList.remove('correct');
       fbTitle.style.color = '#FF2A55';
-      fbTitle.innerHTML = `❌ Wrong 答錯了（Your ans 作答：${chosenStr}）！-${enemyDmg} HP！`;
+      fbTitle.innerHTML = `❌ Wrong 答錯了（作答：${chosenStr}）！受到 -${enemyDmg} HP 反擊！`;
       fbSteps.innerHTML = `
         <div style="color:#FFE600;font-weight:900;margin-bottom:6px;">🎯 Correct Answer 正確答案：${currentQ.correctDisplay}</div>
         <div style="margin-bottom:4px;">📖 ${currentQ.steps[0]}</div>
@@ -5058,6 +5589,15 @@ const Battle = (() => {
     }
 
     updateBattleHUD();
+    document.getElementById('b-status-tag').textContent = isCorrect
+      ? '⚔️ 命中數魔！正在展開解題重點...'
+      : '💥 受到數魔反擊！請留意解題步驟...';
+
+    // Let the 3D attack impact & damage popup play out before sliding up the solution box!
+    feedbackDelayTimer = setTimeout(() => {
+      if (!active) return;
+      fbPanel.style.display = 'block';
+    }, 560);
   }
 
   function afterFeedbackContinue() {
@@ -5201,7 +5741,9 @@ const Battle = (() => {
 
   function endBattleToExplore() {
     clearTimer();
+    if (feedbackDelayTimer) { clearTimeout(feedbackDelayTimer); feedbackDelayTimer = null; }
     active = false;
+    World3D.exitBattleStage();
     document.getElementById('battle-screen').style.display = 'none';
     document.getElementById('hud').style.display = 'block';
     Game.state = 'explore';
@@ -6053,6 +6595,7 @@ const Game = (() => {
 
   function backToTitle() {
     AudioSys.sfx.click();
+    World3D.exitBattleStage();
     state = 'title';
     document.getElementById('hud').style.display = 'none';
     document.getElementById('battle-screen').style.display = 'none';
