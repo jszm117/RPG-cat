@@ -1401,632 +1401,891 @@ const MathEngine = (() => {
     let q = '', ans = '', numAns = null, allowSA = true, distractors = [], steps = ['', ''];
 
     switch (topicId) {
-      /* 1. Percentages */
+      /* 1. Percentages (HKDSE P2 Q9–11 標價折扣反推、分組百分比、面積變化與雙交易盈虧) */
       case 1: {
-        const items = ['計數機', '參考書', '耳機', '運動鞋', '背囊'];
-        const item = pick(items);
         if (tpl === 1) {
-          const cost = rand(4, 15) * 20;
-          const markup = pick([20, 25, 30, 40, 50]);
-          const disc = pick([10, 20, 25]);
-          const marked = cost * (1 + markup / 100);
-          const sell = Math.round(marked * (1 - disc / 100));
-          q = `某${item}的成本為 $${cost}。店主將標價定為高於成本 ${markup}%，再以 ${100 - disc} 折（即減價 ${disc}%）出售。求售價 ($)。`;
-          ans = String(sell); numAns = sell;
+          // [DSE 23_P2_Q11 型] 標價高於成本 m%，折扣 d% 出售獲利 $P，求成本
+          const combos = [
+            { m: 60, d: 25, net: 20 },
+            { m: 50, d: 20, net: 20 },
+            { m: 40, d: 25, net: 5 },
+            { m: 50, d: 10, net: 35 },
+            { m: 80, d: 25, net: 35 }
+          ];
+          const cb = pick(combos);
+          const item = pick(['外套', '背囊', '手錶', '耳機', '球鞋']);
+          const cost = rand(6, 22) * 20;
+          const profit = (cost * cb.net) / 100;
+          q = `某${item}的標價高於其成本 ${cb.m}%。若以其標價減價 ${cb.d}% 出售，可獲利 $${profit}。求該${item}的成本 ($)。`;
+          ans = String(cost); numAns = cost;
           distractors = [
-            Math.round(cost * (1 + (markup - disc) / 100)),
-            Math.round(marked),
-            Math.round(cost * (1 - disc / 100))
+            Math.round(profit / ((cb.m - cb.d) / 100)),
+            Math.round(cost * (1 + cb.m / 100)),
+            cost + profit
           ];
           steps = [
-            `步驟1：標價 = $${cost} × (1 + ${markup}%) = $${marked}`,
-            `步驟2：售價 = $${marked} × (1 - ${disc}%) = $${sell}`
+            `步驟1：設成本為 C，售價 = C(1 + ${cb.m}%)(1 - ${cb.d}%) = ${(1 + cb.net / 100).toFixed(2)}C`,
+            `步驟2：盈利 = ${(cb.net / 100).toFixed(2)}C = ${profit} ⇒ C = $${cost}`
           ];
         } else if (tpl === 2) {
-          const cost = rand(2, 10) * 50;
-          const pct = pick([10, 15, 20, 25, 30, 40]);
-          const isProfit = Math.random() > 0.4;
-          const sell = isProfit ? cost * (1 + pct / 100) : cost * (1 - pct / 100);
-          q = `陳老闆以 $${cost} 購入一件${item}，並以 $${sell} 售出。求${isProfit ? '盈利' : '虧蝕'}百分率（只填數字，不用填 %）。`;
-          ans = String(pct); numAns = pct;
+          // [DSE 21_P2_Q9 型] 男女生分組百分比反推未知 x
+          const gPct = pick([40, 60]);
+          const bPct = 100 - gPct;
+          const gRate = rand(3, 8) * 10;
+          let bRate = rand(1, 7) * 10;
+          if (bRate === gRate) bRate += 10;
+          const allRate = (gPct * gRate + bPct * bRate) / 100;
+          q = `某校有 ${gPct}% 學生為女生。已知 ${gRate}% 女生及 x% 男生有戴眼鏡。若全校有 ${allRate}% 學生戴眼鏡，則 x =`;
+          ans = String(bRate); numAns = bRate;
           distractors = [
-            Math.round(Math.abs(sell - cost) / sell * 100),
-            Math.abs(sell - cost),
-            pct + 5
+            Math.abs(allRate * 2 - gRate),
+            100 - gRate,
+            Math.abs(allRate - gRate)
           ];
           steps = [
-            `步驟1：${isProfit ? '盈利' : '虧蝕'}金額 = |$${sell} - $${cost}| = $${Math.abs(sell - cost)}`,
-            `步驟2：百分率 = ($${Math.abs(sell - cost)} ÷ 成本 $${cost}) × 100% = ${pct}%`
+            `步驟1：男生佔全校 100% - ${gPct}% = ${bPct}%`,
+            `步驟2：${gPct}%×${gRate}% + ${bPct}%×x% = ${allRate}% ⇒ x = ${bRate}`
           ];
         } else {
-          const disc = pick([10, 20, 25, 30]);
-          const marked = rand(3, 12) * 40;
-          const sell = marked * (1 - disc / 100);
-          q = `某${item}以減價 ${disc}% 出售，售價為 $${sell}。求該${item}的原標價 ($)。`;
-          ans = String(marked); numAns = marked;
-          distractors = [
-            Math.round(sell * (1 + disc / 100)),
-            Math.round(sell * (1 - disc / 100)),
-            sell + disc
-          ];
-          steps = [
-            `步驟1：設標價為 M，則 M × (1 - ${disc}%) = $${sell}`,
-            `步驟2：M = $${sell} ÷ ${(1 - disc / 100).toFixed(2)} = $${marked}`
-          ];
+          if (Math.random() < 0.55) {
+            // [DSE SP_P2_Q12 型] 長闊百分變化求 x
+            const pairs = [
+              { l: 20, w: 25, a: 50 },
+              { l: 25, w: 20, a: 50 },
+              { l: 50, w: 20, a: 80 },
+              { l: 25, w: 40, a: 75 },
+              { l: 10, w: 20, a: 32 }
+            ];
+            const p = pick(pairs);
+            q = `若長方形的長增加 ${p.l}% 而闊增加 x%，使其面積增加 ${p.a}%，則 x =`;
+            ans = String(p.w); numAns = p.w;
+            distractors = [p.a - p.l, p.w + 5, p.w + 10];
+            steps = [
+              `步驟1：(1 + ${p.l}%)(1 + x%) = 1 + ${p.a}%`,
+              `步驟2：1 + x% = ${(1 + p.a / 100).toFixed(2)} ÷ ${(1 + p.l / 100).toFixed(2)} = ${(1 + p.w / 100).toFixed(2)} ⇒ x = ${p.w}`
+            ];
+          } else {
+            // [DSE SP_P2_Q10 / 13_P2_Q10 型] 同售價一賺一蝕
+            allowSA = false;
+            const k = rand(1, 4);
+            const is20 = Math.random() > 0.4;
+            const pct = is20 ? 20 : 25;
+            const sell = is20 ? 240 * k : 300 * k;
+            const c1 = Math.round(sell / (1 + pct / 100));
+            const c2 = Math.round(sell / (1 - pct / 100));
+            const loss = (c1 + c2) - 2 * sell;
+            q = `陳小姐以每袋 $${sell} 售出兩個手袋，其中一個獲利 ${pct}%，另一個虧蝕 ${pct}%。完成兩宗交易後，她`;
+            ans = `虧蝕 $${loss}`;
+            distractors = [`無賺無蝕`, `獲利 $${loss}`, `虧蝕 $${loss * 2}`];
+            steps = [
+              `步驟1：兩袋成本分別為 $${sell}÷${(1 + pct / 100).toFixed(2)} = $${c1} 及 $${sell}÷${(1 - pct / 100).toFixed(2)} = $${c2}`,
+              `步驟2：總售價 $${2 * sell} - 總成本 $${c1 + c2} = -$$${loss}（虧蝕 $${loss}）`
+            ];
+          }
         }
         break;
       }
 
-      /* 2. Laws of Indices */
+      /* 2. Laws of Indices (HKDSE P2 Q1–3 含 n 指數換底、負指數分式、異底合併) */
       case 2: {
+        allowSA = false;
         if (tpl === 1) {
-          allowSA = false;
-          const a = rand(2, 5), b = rand(2, 4), c = rand(1, 5);
-          const exp = a * b - c;
-          q = `化簡 <span class="frac"><span>(x<sup>${a}</sup>)<sup>${b}</sup></span><span>x<sup>${c}</sup></span></span> ：`;
-          ans = `x<sup>${exp}</sup>`;
+          // [DSE 26_P2_Q2 / 22_P2_Q2 / 18_P2_Q1 型] 換底化簡 (8^(an+b)) / (4^(cn+d)) 或 27/9
+          const p = pick([2, 3]);
+          const p2 = p * p, p3 = p * p * p;
+          const a = rand(1, 3), b = rand(1, 3);
+          const c = rand(1, 4), d = rand(1, 3);
+          const kN = 3 * a - 2 * c;
+          const kC = 3 * b - 2 * d;
+          const fmtExp = (kn, kc) => {
+            if (kn === 0) return kc === 0 ? '1' : (kc === 1 ? `${p}` : `${p}<sup>${kc}</sup>`);
+            const nPart = kn === 1 ? 'n' : (kn === -1 ? '-n' : `${kn}n`);
+            const cPart = kc === 0 ? '' : (kc > 0 ? `+${kc}` : `${kc}`);
+            return `${p}<sup>${nPart}${cPart}</sup>`;
+          };
+          q = `化簡 <span class="frac"><span>${p3}<sup>${a === 1 ? '' : a}n+${b}</sup></span><span>${p2}<sup>${c === 1 ? '' : c}n+${d}</sup></span></span> =`;
+          ans = fmtExp(kN, kC);
           distractors = [
-            `x<sup>${a + b - c}</sup>`,
-            `x<sup>${a * b + c}</sup>`,
-            `x<sup>${Math.max(1, Math.floor((a * b) / c))}</sup>`
+            fmtExp(kN, 3 * b + 2 * d),
+            fmtExp(a - c, b - d),
+            fmtExp(3 * a + 2 * c, kC)
           ];
           steps = [
-            `步驟1：冪的乘方 (x<sup>${a}</sup>)<sup>${b}</sup> = x<sup>${a}×${b}</sup> = x<sup>${a * b}</sup>`,
-            `步驟2：同底相除指數相減 x<sup>${a * b} - ${c}</sup> = x<sup>${exp}</sup>`
+            `步驟1：統一以 ${p} 為底：分子 = ${p}<sup>3(${a === 1 ? '' : a}n+${b})</sup> = ${p}<sup>${3 * a}n+${3 * b}</sup>，分母 = ${p}<sup>${2 * c}n+${2 * d}</sup>`,
+            `步驟2：指數相減 (${3 * a}n+${3 * b}) - (${2 * c}n+${2 * d}) 得 ${ans}`
           ];
         } else if (tpl === 2) {
-          const base = pick([2, 3, 4, 5]);
-          const p = rand(2, 3);
-          const val = Math.pow(base, p);
-          q = `求數值： (${base}<sup>-1</sup>)<sup>-${p}</sup> + ${base}<sup>0</sup>`;
-          ans = String(val + 1); numAns = val + 1;
-          distractors = [val, -val + 1, val + base];
+          // [DSE 25_P2_Q1 型] (27x)^a / (3x^-b)^c
+          const p = pick([2, 3]);
+          const p3 = p * p * p;
+          const a = rand(3, 5), b = rand(2, 3), c = rand(2, 4);
+          const pExp = 3 * a - c;
+          const xExp = a + b * c;
+          q = `化簡 <span class="frac"><span>(${p3}x)<sup>${a}</sup></span><span>(${p}x<sup>-${b}</sup>)<sup>${c}</sup></span></span> =`;
+          ans = `${p}<sup>${pExp}</sup>x<sup>${xExp}</sup>`;
+          distractors = [
+            `${p}<sup>${pExp}</sup>x<sup>${a - b * c}</sup>`,
+            `${p}<sup>${a - c}</sup>x<sup>${xExp}</sup>`,
+            `${p}<sup>${3 * a + c}</sup>x<sup>${xExp}</sup>`
+          ];
           steps = [
-            `步驟1：(${base}<sup>-1</sup>)<sup>-${p}</sup> = ${base}<sup>(-1)×(-${p})</sup> = ${base}<sup>${p}</sup> = ${val}`,
-            `步驟2：任何非零數的 0 次方 ${base}<sup>0</sup> = 1，故 ${val} + 1 = ${val + 1}`
+            `步驟1：分子 = ${p}<sup>${3 * a}</sup>x<sup>${a}</sup>，分母 = ${p}<sup>${c}</sup>x<sup>-${b * c}</sup>`,
+            `步驟2：同底相除得 ${p}<sup>${3 * a}-${c}</sup>x<sup>${a}-(-${b * c})</sup> = ${ans}`
           ];
         } else {
-          const pairs = [
-            { m: 8, n: 2, d: 3, r: 4 },
-            { m: 27, n: 2, d: 3, r: 9 },
-            { m: 16, n: 3, d: 4, r: 8 },
-            { m: 9, n: 3, d: 2, r: 27 },
-            { m: 4, n: 3, d: 2, r: 8 }
+          // [DSE 23_P2_Q3 型] 4^(n+a) * 3^(2n+2a) = 6^(2n+2a)
+          const combos = [
+            { b1: 4, root1: 2, b2: 3, prod: 6, wrongProd: 12 },
+            { b1: 9, root1: 3, b2: 2, prod: 6, wrongProd: 18 },
+            { b1: 4, root1: 2, b2: 5, prod: 10, wrongProd: 20 }
           ];
-          const p = pick(pairs);
-          q = `求分數指數的值： ${p.m}<sup>${p.n}/${p.d}</sup>`;
-          ans = String(p.r); numAns = p.r;
+          const cb = pick(combos);
+          const a = rand(1, 4);
+          q = `化簡 ${cb.b1}<sup>n+${a}</sup> · ${cb.b2}<sup>2n+${2 * a}</sup> =`;
+          ans = `${cb.prod}<sup>2n+${2 * a}</sup>`;
           distractors = [
-            Math.round(p.m * p.n / p.d),
-            Math.pow(Math.round(Math.pow(p.m, 1 / p.d)), p.n + 1),
-            p.r * 2
+            `${cb.wrongProd}<sup>2n+${2 * a}</sup>`,
+            `${cb.prod}<sup>4n+${4 * a}</sup>`,
+            `${cb.wrongProd}<sup>3n+${3 * a}</sup>`
           ];
-          const root = Math.round(Math.pow(p.m, 1 / p.d));
           steps = [
-            `步驟1：先開 ${p.d} 次方根：<sup>${p.d}</sup>√${p.m} = ${root}`,
-            `步驟2：再取 ${p.n} 次方：${root}<sup>${p.n}</sup> = ${p.r}`
+            `步驟1：將 ${cb.b1}<sup>n+${a}</sup> 改寫為 (${cb.root1}<sup>2</sup>)<sup>n+${a}</sup> = ${cb.root1}<sup>2n+${2 * a}</sup>`,
+            `步驟2：同指數合併底數 (${cb.root1}×${cb.b2})<sup>2n+${2 * a}</sup> = ${ans}`
           ];
         }
         break;
       }
 
-      /* 3. Linear Equations & Inequalities */
+      /* 3. Linear/Simultaneous Equations & Estimation (HKDSE P2 Q4–6 連等式聯立、購物組合、誤差範圍) */
       case 3: {
         if (tpl === 1) {
-          const x = nonZero(-8, 12);
-          const a = rand(3, 7), c = rand(1, a - 1);
-          const b = nonZero(-10, 10);
-          const d = (a - c) * x + b;
-          q = `解一元一次方程： ${a}x ${signStr(b)} = ${c}x ${signStr(d)}，求 x。`;
-          ans = String(x); numAns = x;
-          distractors = [-x, Math.round((d + b) / (a - c)), Math.round((d - b) / (a + c))];
+          // [DSE 12_P2_Q5 / 19_P2_Q3 型] 連等式 m + 2n + c = 2m - n = C
+          const m = nonZero(-4, 5);
+          const n = nonZero(-5, 5);
+          const a = rand(2, 4);
+          const C = a * m - n;
+          const c = C - (m + 2 * n);
+          q = `若 m + 2n ${signStr(c)} = ${a}m - n = ${C}，則 n =`;
+          ans = String(n); numAns = n;
+          distractors = [m, -n, n + 2];
           steps = [
-            `步驟1：移項合併同類項 (${a} - ${c})x = ${d} - (${b}) ⇒ ${a - c}x = ${d - b}`,
-            `步驟2：兩邊同除以 ${a - c}，得 x = ${x}`
+            `步驟1：由 ${a}m - n = ${C} 得 n = ${a}m - ${C}，代入 m + 2n ${signStr(c)} = ${C}`,
+            `步驟2：解得 m = ${m}，再代回求得 n = ${n}`
           ];
         } else if (tpl === 2) {
-          const k = rand(2, 9);
-          const m = rand(2, 5);
-          const rhs = m * k + rand(1, m - 1); // mx < rhs => x < k + frac => max integer is k
-          q = `求滿足不等式 ${m}x - 3 &lt; ${rhs - 3} 的最大整數 x。`;
-          ans = String(k); numAns = k;
-          distractors = [k + 1, k - 1, Math.floor((rhs - 6) / m)];
+          // [DSE 24_P2_Q5 型] 2蘋果3檸檬=$A，3蘋果2檸檬=$B，求4蘋果7檸檬
+          const x = rand(7, 18), y = rand(5, 14);
+          const p1 = 2 * x + 3 * y;
+          const p2 = 3 * x + 2 * y;
+          const c1 = 4, c2 = 7;
+          const target = c1 * x + c2 * y;
+          q = `2 個蘋果和 3 個檸檬售 $${p1}。若 3 個蘋果和 2 個檸檬售 $${p2}，求 ${c1} 個蘋果和 ${c2} 個檸檬的售價 ($)。`;
+          ans = String(target); numAns = target;
+          distractors = [target - 4, target + 4, p1 + p2];
           steps = [
-            `步驟1：移項得 ${m}x &lt; ${rhs}，即 x &lt; ${(rhs / m).toFixed(2)}`,
-            `步驟2：小於 ${(rhs / m).toFixed(2)} 的最大整數為 ${k}`
+            `步驟1：兩式相加除以 5 得 x + y = $${x + y}；兩式相減得 x - y = $${x - y} ⇒ 蘋果=$${x}, 檸檬=$${y}`,
+            `步驟2：所求售價 = ${c1}($${x}) + ${c2}($${y}) = $${target}`
           ];
         } else {
-          const x = rand(-6, 8);
-          const a = rand(2, 5);
-          const b = nonZero(-6, 6);
-          const rhs = -a * (x + b);
-          q = `解方程： -${a}(x ${signStr(b)}) = ${rhs}，求 x。`;
-          ans = String(x); numAns = x;
-          distractors = [-x, x + 2 * b, Math.round(rhs / a) + b];
+          // [DSE 25_P2_Q6 / 21_P2_Q5 型] 四捨五入誤差範圍
+          allowSA = false;
+          const whole = rand(3, 9);
+          let dec = rand(12, 88);
+          if (dec % 10 === 0) dec += 3;
+          const valStr = `${whole}.${dec}`;
+          const loStr = `${whole}.${dec - 1}5`;
+          const hiStr = `${whole}.${dec}5`;
+          const loWrong = `${whole}.${String(dec - 1).padStart(2, '0')}`;
+          const hiWrong = `${whole}.${String(dec + 1).padStart(2, '0')}`;
+          q = `若 x = ${valStr}（準確至二位小數），求 x 值的範圍。`;
+          ans = `${loStr} ≤ x &lt; ${hiStr}`;
+          distractors = [
+            `${loStr} &lt; x ≤ ${hiStr}`,
+            `${loWrong} ≤ x &lt; ${hiWrong}`,
+            `${loWrong} &lt; x ≤ ${hiWrong}`
+          ];
           steps = [
-            `步驟1：兩邊除以 -${a} 得 x ${signStr(b)} = ${-rhs / a}`,
-            `步驟2：移項得 x = ${-rhs / a} - (${b}) = ${x}`
+            `步驟1：準確至 0.01，最大絕對誤差 = 0.01 ÷ 2 = 0.005`,
+            `步驟2：下限包含等號、上限不含等號：${loStr} ≤ x &lt; ${hiStr}`
           ];
         }
         break;
       }
 
-      /* 4. Quadratic Equations */
+      /* 4. Quadratic Equations (HKDSE P2 根的整體代入、等根判別式 Δ=0、頂點座標) */
       case 4: {
         if (tpl === 1) {
-          const r1 = rand(1, 9);
-          const r2 = rand(-8, -1);
-          const b = -(r1 + r2);
-          const c = r1 * r2;
-          q = `解二次方程 x<sup>2</sup> ${signStr(b)}x ${signStr(c)} = 0，求較大的實根。`;
-          ans = String(r1); numAns = r1;
-          distractors = [-r1, r2, -r2];
+          // [DSE 經典題] 若 α 為 ax² + bx + c = 0 的根，求 d + kaα² + kbα
+          const a = rand(1, 3), b = nonZero(-6, 6);
+          const c = rand(-8, -1); // ensures b² - 4ac > 0 always!
+          const k = pick([-3, -2, 2, 3]);
+          const d = rand(4, 18);
+          const res = d - k * c;
+          q = `若 α 為二次方程 ${a === 1 ? '' : a}x<sup>2</sup> ${signStr(b)}x ${signStr(c)} = 0 的根，則 ${d} ${signStr(k * a)}α<sup>2</sup> ${signStr(k * b)}α =`;
+          ans = String(res); numAns = res;
+          distractors = [d + k * c, k * c - d, d - c];
           steps = [
-            `步驟1：因式分解得 (x - ${r1})(x + ${Math.abs(r2)}) = 0`,
-            `步驟2：兩根為 x = ${r1} 或 x = ${r2}，較大的根為 ${r1}`
+            `步驟1：因 α 為根，故 ${a === 1 ? '' : a}α<sup>2</sup> ${signStr(b)}α = ${-c}`,
+            `步驟2：原式 = ${d} ${signStr(k)}(${a === 1 ? '' : a}α<sup>2</sup> ${signStr(b)}α) = ${d} + (${k})(${-c}) = ${res}`
           ];
         } else if (tpl === 2) {
-          const a = rand(1, 3);
-          const b = nonZero(-7, 7);
-          const c = nonZero(-6, 6);
-          const delta = b * b - 4 * a * c;
-          q = `求二次方程 ${a === 1 ? '' : a}x<sup>2</sup> ${signStr(b)}x ${signStr(c)} = 0 的判別式 Δ (Discriminant) 的值。`;
-          ans = String(delta); numAns = delta;
-          distractors = [b * b + 4 * a * c, -b * b - 4 * a * c, Math.abs(b) - 4 * a * c];
+          // [DSE 等根判別式題] ax² + bx + (k + m) = 0 有等根，求 k
+          const a = pick([1, 2, 3]);
+          const t = nonZero(-5, 5);
+          const b = 2 * a * t;
+          const m = nonZero(-6, 6);
+          const k = a * t * t - m;
+          q = `若二次方程 ${a === 1 ? '' : a}x<sup>2</sup> ${signStr(b)}x + (k ${signStr(m)}) = 0 有兩個相等實根，則 k =`;
+          ans = String(k); numAns = k;
+          distractors = [a * t * t + m, 4 * a * t * t - m, -k];
           steps = [
-            `步驟1：判別式公式 Δ = b<sup>2</sup> - 4ac，其中 a=${a}, b=${b}, c=${c}`,
-            `步驟2：Δ = (${b})<sup>2</sup> - 4(${a})(${c}) = ${b * b} - (${4 * a * c}) = ${delta}`
+            `步驟1：等根條件 Δ = b<sup>2</sup> - 4ac = 0 ⇒ (${b})<sup>2</sup> - 4(${a})(k ${signStr(m)}) = 0`,
+            `步驟2：k ${signStr(m)} = ${a * t * t} ⇒ k = ${k}`
           ];
         } else {
+          // [DSE 頂點與對稱軸題]
           allowSA = false;
-          const h = nonZero(-6, 6);
+          const h = nonZero(-7, 7);
           const k = nonZero(-9, 9);
-          const a = pick([-2, -1, 1, 2]);
-          const aStr = a === 1 ? '' : (a === -1 ? '-' : a);
-          q = `求二次函數圖像 y = ${aStr}(x ${signStr(-h)})<sup>2</sup> ${signStr(k)} 的頂點 (Vertex) 座標。`;
+          const a = pick([-3, -2, -1, 2]);
+          const aStr = a === -1 ? '-' : a;
+          q = `圖像 y = ${aStr}(x ${signStr(-h)})<sup>2</sup> ${signStr(k)} 的頂點 (Vertex) 座標為`;
           ans = `(${h}, ${k})`;
           distractors = [`(${-h}, ${k})`, `(${h}, ${-k})`, `(${-h}, ${-k})`];
           steps = [
             `步驟1：頂點式 y = a(x - h)<sup>2</sup> + k 的頂點為 (h, k)`,
-            `步驟2：對照符號小心正負，得頂點座標為 (${h}, ${k})`
+            `步驟2：小心括號內正負號，頂點為 (${h}, ${k})`
           ];
         }
         break;
       }
 
-      /* 5. Mensuration & Coordinate Geometry */
+      /* 5. Mensuration & Coordinate Geometry (HKDSE P2 扇形弧長變化、直線垂直、相似立體體積比) */
       case 5: {
         if (tpl === 1) {
-          const triples = [[3, 4, 5], [6, 8, 10], [5, 12, 13], [8, 15, 17]];
-          const [dx, dy, dist] = pick(triples);
-          const x1 = rand(-5, 4), y1 = rand(-5, 4);
-          const x2 = x1 + dx, y2 = y1 + dy;
-          q = `在直角座標平面上，求兩點 A(${x1}, ${y1}) 與 B(${x2}, ${y2}) 之間的距離。`;
-          ans = String(dist); numAns = dist;
-          distractors = [dx + dy, dist * dist, Math.abs(dy - dx)];
+          // [DSE 20_P2_Q15 型] 扇形圓心角減少 p%，半徑增加 k%，弧長不變求 k
+          const cases = [
+            { decAng: 60, incR: 150, fAng: '0.4', fR: '2.5' },
+            { decAng: 50, incR: 100, fAng: '0.5', fR: '2.0' },
+            { decAng: 20, incR: 25,  fAng: '0.8', fR: '1.25' },
+            { decAng: 75, incR: 300, fAng: '0.25', fR: '4.0' }
+          ];
+          const c = pick(cases);
+          q = `某扇形的圓心角減少 ${c.decAng}%，而其半徑增加 k%。若該扇形的弧長維持不變，求 k 的值。`;
+          ans = String(c.incR); numAns = c.incR;
+          distractors = [c.decAng, 100 - c.decAng, Math.round(c.incR / 2)];
           steps = [
-            `步驟1：距離公式 d = √[(${x2} - (${x1}))<sup>2</sup> + (${y2} - (${y1}))<sup>2</sup>]`,
-            `步驟2：d = √(${dx}<sup>2</sup> + ${dy}<sup>2</sup>) = √${dist * dist} = ${dist}`
+            `步驟1：弧長 ∝ rθ，因弧長不變，(1 + k%) × ${c.fAng} = 1`,
+            `步驟2：1 + k% = ${c.fR} ⇒ k = ${c.incR}`
           ];
         } else if (tpl === 2) {
-          const x1 = rand(-6, 5), y1 = rand(-6, 5);
-          const dx = nonZero(-4, 4);
-          const m = nonZero(-5, 5);
-          const x2 = x1 + dx;
-          const y2 = y1 + m * dx;
-          q = `求通過點 P(${x1}, ${y1}) 及點 Q(${x2}, ${y2}) 的直線斜率 (Slope)。`;
-          ans = String(m); numAns = m;
-          distractors = [-m, fmtFrac(1, m), y2 + y1];
+          // [DSE P2 Q24–25 型] 兩直線互相垂直求未知係數 k
+          const a = rand(2, 5);
+          const mult = nonZero(-4, 4);
+          const b = rand(2, 5);
+          const d = a * mult; // ensures k = -b*d/a = -b*mult is exact integer!
+          const k = -b * mult;
+          q = `若直線 L<sub>1</sub>：${a}x ${signStr(b)}y - 7 = 0 與直線 L<sub>2</sub>：kx ${signStr(d)}y + 4 = 0 互相垂直，則 k =`;
+          ans = String(k); numAns = k;
+          distractors = [-k, b * mult + a, Math.round((a * d) / b)];
           steps = [
-            `步驟1：斜率公式 m = (y<sub>2</sub> - y<sub>1</sub>) / (x<sub>2</sub> - x<sub>1</sub>)`,
-            `步驟2：m = (${y2} - (${y1})) / (${x2} - (${x1})) = ${y2 - y1} / ${dx} = ${m}`
+            `步驟1：斜率 m<sub>1</sub> = -${a}/${b}，m<sub>2</sub> = -k/(${d})`,
+            `步驟2：垂直條件 m<sub>1</sub>·m<sub>2</sub> = -1 ⇒ ${a}k + (${b})(${d}) = 0 ⇒ k = ${k}`
           ];
         } else {
-          const r = rand(2, 6);
-          const h = rand(3, 8);
-          const isCone = Math.random() > 0.5;
-          const hActual = isCone ? h * 3 : h;
-          const coeff = isCone ? (r * r * hActual) / 3 : r * r * hActual;
-          q = `某直立${isCone ? '圓錐體 (Cone)' : '圓柱體 (Cylinder)'}的底半徑為 ${r} cm，高為 ${hActual} cm。若體積為 kπ cm<sup>3</sup>，求常數 k 的值。`;
-          ans = String(coeff); numAns = coeff;
+          // [DSE 相似立體面積比求體積]
+          const ratios = [[2, 3], [3, 4], [2, 5], [3, 5]];
+          const [r1, r2] = pick(ratios);
+          const u = rand(2, 5);
+          const v1 = u * r1 * r1 * r1;
+          const v2 = u * r2 * r2 * r2;
+          q = `兩個相似實心圓錐體的總表面面積之比為 ${r1 * r1} : ${r2 * r2}。若較小圓錐體的體積為 ${v1} cm<sup>3</sup>，求較大圓錐體的體積 (cm<sup>3</sup>)。`;
+          ans = String(v2); numAns = v2;
           distractors = [
-            isCone ? r * r * hActual : Math.round(r * r * hActual / 3),
-            2 * r * hActual,
-            r * hActual
+            Math.round((v1 * r2 * r2) / (r1 * r1)),
+            u * r1 * r2 * r2,
+            Math.round((v1 * r2) / r1)
           ];
           steps = [
-            `步驟1：${isCone ? '圓錐體積 V = (1/3)πr²h' : '圓柱體積 V = πr²h'}`,
-            `步驟2：k = ${isCone ? '(1/3) × ' : ''}${r}<sup>2</sup> × ${hActual} = ${coeff}`
+            `步驟1：面積比 = ${r1 * r1} : ${r2 * r2} ⇒ 長度比 = ${r1} : ${r2} ⇒ 體積比 = ${r1 ** 3} : ${r2 ** 3}`,
+            `步驟2：較大體積 = ${v1} × (${r2 ** 3} / ${r1 ** 3}) = ${v2} cm³`
           ];
         }
         break;
       }
 
-      /* 6. Probability & Statistics */
+      /* 6. Probability & Statistics (HKDSE P2 Q28–30 分組平均值反推、加權平均與概率) */
       case 6: {
         if (tpl === 1) {
-          const a = rand(3, 12);
-          const d1 = rand(1, 5), d2 = rand(1, 5), d3 = rand(1, 6);
-          const n1 = a - d1, n2 = a, n3 = a + d2, n4 = a + d2 + d3;
-          const sum = n1 + n2 + n3 + n4;
-          // adjust last number so mean is integer
-          const rem = sum % 4;
-          const adj4 = rem === 0 ? n4 : n4 + (4 - rem);
-          const arr = [n1, n2, n3, adj4].sort(() => Math.random() - 0.5);
-          const mean = (n1 + n2 + n3 + adj4) / 4;
-          q = `求以下一組數據的平均值 (Mean)： ${arr.join(', ')}`;
-          ans = String(mean); numAns = mean;
-          const sorted = arr.slice().sort((x, y) => x - y);
-          distractors = [
-            (sorted[1] + sorted[2]) / 2,
-            sorted[3] - sorted[0],
-            mean + 2
-          ];
+          // [DSE 22_P2_Q29 / 21_P2_Q30 / 18_P2_Q29 型] 已知總平均及一組平均，求餘下一組平均
+          const n1 = rand(2, 6) * 10;
+          const n2 = rand(2, 6) * 10;
+          const N = n1 + n2;
+          const stepUnit = N / gcd(N, n2);
+          const m1 = rand(45, 75);
+          const k = nonZero(-3, 3);
+          const m2 = m1 + k * stepUnit;
+          const M = (n1 * m1 + n2 * m2) / N;
+          q = `共 ${N} 個整數的平均值為 ${M}。若其中 ${n1} 個整數的平均值為 ${m1}，則餘下 ${n2} 個整數的平均值為`;
+          ans = String(m2); numAns = m2;
+          distractors = [2 * M - m1, Math.round((M + m1) / 2), m2 + 4];
           steps = [
-            `步驟1：數據總和 = ${arr.join(' + ')} = ${mean * 4}`,
-            `步驟2：平均值 = ${mean * 4} ÷ 4 = ${mean}`
+            `步驟1：全部總和 = ${N} × ${M} = ${N * M}；前 ${n1} 個總和 = ${n1} × ${m1} = ${n1 * m1}`,
+            `步驟2：餘下 ${n2} 個的平均值 = (${N * M} - ${n1 * m1}) ÷ ${n2} = ${m2}`
           ];
         } else if (tpl === 2) {
-          const base = rand(10, 30);
-          const nums = [base, base + rand(2, 5), base + rand(6, 10), base + rand(11, 15), base + rand(16, 22)];
-          const med = nums[2];
-          const range = nums[4] - nums[0];
-          const askRange = Math.random() > 0.5;
-          const shuffled = nums.slice().sort(() => Math.random() - 0.5);
-          q = `考慮數據組： ${shuffled.join(', ')} 。求這組數據的${askRange ? '分佈域 (Range)' : '中位數 (Median)'}。`;
-          ans = String(askRange ? range : med);
-          numAns = askRange ? range : med;
-          distractors = [askRange ? med : range, shuffled[2], nums[3]];
+          // [DSE 23_P2_Q30 型] 全職與兼職加權平均月薪
+          const pairs = [[10, 40], [15, 45], [20, 30], [12, 36]];
+          const [n1, n2] = pick(pairs);
+          const N = n1 + n2;
+          const base = rand(18, 24) * 1000;
+          const diff = rand(2, 5) * 2000;
+          const s1 = base + diff;
+          const s2 = base;
+          const meanSal = (n1 * s1 + n2 * s2) / N;
+          q = `某公司有 ${n1} 名全職員工及 ${n2} 名兼職員工。全職員工平均月薪為 $${s1}，兼職員工平均月薪為 $${s2}。求全體員工的平均月薪 ($)。`;
+          ans = String(meanSal); numAns = meanSal;
+          distractors = [
+            (s1 + s2) / 2,
+            s1 + s2 - meanSal,
+            meanSal + 1000
+          ];
           steps = [
-            `步驟1：先由小至大排列：${nums.join(', ')}`,
-            askRange
-              ? `步驟2：分佈域 = 最大值 - 最小值 = ${nums[4]} - ${nums[0]} = ${range}`
-              : `步驟2：共 5 個數據，排第 3 個的中位數為 ${med}`
+            `步驟1：總薪金 = ${n1}×$${s1} + ${n2}×$${s2} = $${n1 * s1 + n2 * s2}`,
+            `步驟2：全體平均月薪 = $${n1 * s1 + n2 * s2} ÷ (${n1} + ${n2}) = $${meanSal}`
           ];
         } else {
-          const red = rand(2, 6), blue = rand(3, 7), green = rand(1, 5);
+          const red = rand(2, 6), blue = rand(3, 7), green = rand(2, 5);
           const total = red + blue + green;
           const f = fmtFrac(red + green, total);
-          q = `袋中有 ${red} 個紅球、${blue} 個藍球和 ${green} 個綠球。隨機抽出一球，求抽中「不是藍球」的概率（以最簡分數 a/b 作答）。`;
+          q = `袋中有 ${red} 個紅球、${blue} 個藍球和 ${green} 個綠球。隨機抽出一球，求抽中「非藍球」的概率（最簡分數 a/b）。`;
           ans = f;
           numAns = (red + green) / total;
-          distractors = [
-            fmtFrac(blue, total),
-            fmtFrac(red, total),
-            fmtFrac(red + green, blue)
-          ];
+          distractors = [fmtFrac(blue, total), fmtFrac(red, total), fmtFrac(red + green, blue)];
           steps = [
-            `步驟1：總球數 = ${red} + ${blue} + ${green} = ${total}；非藍球數 = ${red} + ${green} = ${red + green}`,
+            `步驟1：總數 = ${total}，非藍球數 = ${red} + ${green} = ${red + green}`,
             `步驟2：所求概率 = ${red + green}/${total} = ${f}`
           ];
         }
         break;
       }
 
-      /* 7. Factorization */
+      /* 7. Factorization (HKDSE P2 Q2–3 平方差結合分組、雙平方差化簡、六項分組) */
       case 7: {
         allowSA = false;
         if (tpl === 1) {
-          const p = nonZero(-7, 7);
-          let qv = nonZero(-7, 7);
-          if (qv === -p) qv += 1;
-          const b = p + qv;
-          const c = p * qv;
-          q = `因式分解 (Factorize)： x<sup>2</sup> ${signStr(b)}x ${signStr(c)}`;
-          ans = `(x ${signStr(p, false)})(x ${signStr(qv, false)})`;
-          distractors = [
-            `(x ${signStr(-p, false)})(x ${signStr(-qv, false)})`,
-            `(x ${signStr(p, false)})(x ${signStr(-qv, false)})`,
-            `(x ${signStr(b, false)})(x ${signStr(c, false)})`
-          ];
-          steps = [
-            `步驟1：十字相乘法尋找兩數相乘為 ${c}、相加為 ${b}，即 ${p} 與 ${qv}`,
-            `步驟2：分解結果為 ${ans}`
-          ];
+          // [DSE 14_P2_Q2 / PP_P2_Q3 型] u² - v² - ku + kv 或 u² - v² - ku - kv
+          const k = rand(1, 7);
+          const kStr = k === 1 ? '' : k;
+          const sameSign = Math.random() > 0.5;
+          if (sameSign) {
+            // u² - v² - ku + kv = (u - v)(u + v - k)
+            q = `因式分解 u<sup>2</sup> - v<sup>2</sup> - ${kStr}u + ${kStr}v =`;
+            ans = `(u - v)(u + v - ${k})`;
+            distractors = [
+              `(u - v)(u + v + ${k})`,
+              `(u + v)(u - v - ${k})`,
+              `(u + v)(u - v + ${k})`
+            ];
+            steps = [
+              `步驟1：前兩項平方差、後兩項抽 -${k}：(u - v)(u + v) - ${k}(u - v)`,
+              `步驟2：抽出公因式 (u - v) 得 ${ans}`
+            ];
+          } else {
+            // u² - v² - ku - kv = (u + v)(u - v - k)
+            q = `因式分解 p<sup>2</sup> - q<sup>2</sup> - ${kStr}p - ${kStr}q =`;
+            ans = `(p + q)(p - q - ${k})`;
+            distractors = [
+              `(p + q)(p - q + ${k})`,
+              `(p - q)(p + q - ${k})`,
+              `(p - q)(p + q + ${k})`
+            ];
+            steps = [
+              `步驟1：分組得 (p - q)(p + q) - ${k}(p + q)`,
+              `步驟2：抽出公因式 (p + q) 得 ${ans}`
+            ];
+          }
         } else if (tpl === 2) {
-          const a = rand(2, 5), b = rand(2, 7);
-          if (gcd(a, b) > 1) { /* still valid difference of squares */ }
-          q = `利用平方差公式因式分解： ${a * a}x<sup>2</sup> - ${b * b}y<sup>2</sup>`;
-          ans = `(${a}x - ${b}y)(${a}x + ${b}y)`;
-          distractors = [
-            `(${a}x - ${b}y)<sup>2</sup>`,
-            `(${a * a}x - ${b * b}y)(x + y)`,
-            `(${a}x + ${b}y)<sup>2</sup>`
-          ];
+          // [DSE 12_P2_Q2 型] (ax + by)² - (ax - by)² = 4ab xy
+          const a = rand(2, 6), b = rand(1, 4);
+          const bY = b === 1 ? 'y' : `${b}y`;
+          const coef = 4 * a * b;
+          q = `化簡 (${a}x + ${bY})<sup>2</sup> - (${a}x - ${bY})<sup>2</sup> =`;
+          ans = `${coef}xy`;
+          distractors = [`0`, `${2 * b * b}y<sup>2</sup>`, `${2 * a * b}xy`];
           steps = [
-            `步驟1：寫成平方差 (${a}x)<sup>2</sup> - (${b}y)<sup>2</sup>`,
-            `步驟2：套用 A² - B² = (A - B)(A + B) 得 (${a}x - ${b}y)(${a}x + ${b}y)`
+            `步驟1：套用 A² - B² = (A - B)(A + B) = (2·${bY})(2·${a}x)`,
+            `步驟2：相乘化簡得 ${coef}xy`
           ];
         } else {
-          const k = rand(2, 6), m = rand(2, 5), n = rand(2, 5);
-          const g = gcd(m, n);
-          const m1 = m / g, n1 = n / g;
-          const factor = k * g;
-          q = `提取公因式因式分解： ${factor * m1}x<sup>2</sup>y - ${factor * n1}xy<sup>2</sup>`;
-          ans = `${factor}xy(${m1 === 1 ? '' : m1}x - ${n1 === 1 ? '' : n1}y)`;
+          // [DSE 13_P2_Q3 型] hl - kl + hm - km - hn + kn = (h - k)(l + m - n)
+          const s1 = pick([1, -1]), s2 = pick([-1, 1]);
+          const op = v => v > 0 ? '+' : '-';
+          q = `因式分解 hl - kl ${op(s1)} hm ${op(-s1)} km ${op(s2)} hn ${op(-s2)} kn =`;
+          ans = `(h - k)(l ${op(s1)} m ${op(s2)} n)`;
           distractors = [
-            `${factor}x(${m1 === 1 ? '' : m1}xy - ${n1 === 1 ? '' : n1}y<sup>2</sup>)`,
-            `xy(${factor * m1}x - ${factor * n1}y)`,
-            `${factor}xy(${m1 === 1 ? '' : m1}x + ${n1 === 1 ? '' : n1}y)`
+            `(h + k)(l ${op(s1)} m ${op(s2)} n)`,
+            `(h - k)(l ${op(-s1)} m ${op(-s2)} n)`,
+            `(h + k)(l ${op(-s1)} m ${op(s2)} n)`
           ];
           steps = [
-            `步驟1：係數最大公因數為 ${factor}，字母公因式為 xy`,
-            `步驟2：提出 ${factor}xy 後得 ${ans}`
+            `步驟1：兩兩分組：l(h - k) ${op(s1)} m(h - k) ${op(s2)} n(h - k)`,
+            `步驟2：抽出公因式 (h - k) 得 ${ans}`
           ];
         }
         break;
       }
 
-      /* 8. Identities */
+      /* 8. Identities (HKDSE P2 Q3–5 雙未知數恆等式比較係數) */
       case 8: {
         if (tpl === 1) {
-          const a = rand(2, 5), b = nonZero(-6, 6);
-          const A = a * a;
-          const B = 2 * a * b;
-          const C = b * b;
-          const askB = Math.random() > 0.4;
-          q = `若 (${a}x ${signStr(b)})<sup>2</sup> ≡ Ax<sup>2</sup> + Bx + ${C} 為恆等式，求常數 ${askB ? 'B' : 'A'} 的值。`;
-          ans = String(askB ? B : A);
-          numAns = askB ? B : A;
-          distractors = askB ? [a * b, -B, B + a] : [a, 2 * a, A + b];
+          // [DSE 26_P2_Q5 型] (x + a)(x + m) + b(x + n) ≡ x(x + c) + d, 求 n
+          const a = nonZero(-6, 5);
+          const b = pick([-5, -4, -3, -2, 2, 3]);
+          const m = nonZero(-5, 6);
+          const n = nonZero(-6, 6);
+          const c = a + m + b;
+          const d = a * m + b * n;
+          q = `若 m 及 n 為常數使得 (x ${signStr(a)})(x + m) ${signStr(b)}(x + n) ≡ x(x ${signStr(c)}) ${signStr(d)}，則 n =`;
+          ans = String(n); numAns = n;
+          distractors = [m, -n, n + a];
           steps = [
-            `步驟1：展開左方 (${a}x ${signStr(b)})<sup>2</sup> = ${A}x<sup>2</sup> ${signStr(B)}x + ${C}`,
-            `步驟2：比較同類項係數，得 ${askB ? `B = ${B}` : `A = ${A}`}`
-          ];
-        } else {
-          const p = rand(2, 5), m = nonZero(-5, 5), n = nonZero(-6, 6);
-          const A = p;
-          const B = p * m + n;
-          q = `已知恆等式 A(x ${signStr(m)}) ${signStr(n)} ≡ ${p}x + B，求常數 B 的值。`;
-          ans = String(B); numAns = B;
-          distractors = [m + n, p * m - n, -B];
-          steps = [
-            `步驟1：展開左方 Ax + ${m}A ${signStr(n)} ≡ ${p}x + B，比較 x 項得 A = ${A}`,
-            `步驟2：比較常數項得 B = ${A}×(${m}) + (${n}) = ${B}`
-          ];
-        }
-        break;
-      }
-
-      /* 9. Change of Subject */
-      case 9: {
-        if (tpl === 1) {
-          allowSA = false;
-          const a = rand(2, 6), b = rand(2, 7);
-          q = `令 x 成為公式 y = <span class="frac"><span>${a}x - ${b}</span><span>2</span></span> 的主項 (Subject)：`;
-          ans = `x = <span class="frac"><span>2y + ${b}</span><span>${a}</span></span>`;
-          distractors = [
-            `x = <span class="frac"><span>2y - ${b}</span><span>${a}</span></span>`,
-            `x = <span class="frac"><span>y + ${b}</span><span>2</span></span>`,
-            `x = 2y + ${b}`
-          ];
-          steps = [
-            `步驟1：兩邊乘以 2 得 2y = ${a}x - ${b}，移項得 ${a}x = 2y + ${b}`,
-            `步驟2：兩邊除以 ${a}，得 x = (2y + ${b}) / ${a}`
-          ];
-        } else {
-          const u = rand(2, 10), a = rand(2, 5), s = rand(3, 8);
-          const v2 = u * u + 2 * a * s;
-          // ask for s given v^2 = u^2 + 2as
-          q = `已知運動公式 v<sup>2</sup> = u<sup>2</sup> + 2as。若 u = ${u}、a = ${a} 及 v<sup>2</sup> = ${v2}，把 s 變為主項並求 s 的值。`;
-          ans = String(s); numAns = s;
-          distractors = [Math.round((v2 + u * u) / (2 * a)), (v2 - u * u) / a, s + 2];
-          steps = [
-            `步驟1：變換主項得 s = (v<sup>2</sup> - u<sup>2</sup>) / (2a)`,
-            `步驟2：代入數值 s = (${v2} - ${u * u}) / (2 × ${a}) = ${v2 - u * u} / ${2 * a} = ${s}`
-          ];
-        }
-        break;
-      }
-
-      /* 10. Factor / Remainder Theorem */
-      case 10: {
-        if (tpl === 1) {
-          const a = nonZero(-3, 3);
-          const c2 = rand(1, 3), c1 = nonZero(-5, 5), c0 = nonZero(-8, 8);
-          const rem = c2 * Math.pow(a, 3) + c1 * a + c0;
-          q = `設多項式 f(x) = ${c2 === 1 ? '' : c2}x<sup>3</sup> ${signStr(c1)}x ${signStr(c0)}。利用餘式定理，求 f(x) 除以 (x ${signStr(-a)}) 時的餘數。`;
-          ans = String(rem); numAns = rem;
-          const wrongRem = c2 * Math.pow(-a, 3) + c1 * (-a) + c0;
-          distractors = [wrongRem, rem + 2 * a, -rem];
-          steps = [
-            `步驟1：根據餘式定理，除以 (x ${signStr(-a)}) 的餘數 = f(${a})`,
-            `步驟2：f(${a}) = ${c2}(${a})<sup>3</sup> ${signStr(c1)}(${a}) ${signStr(c0)} = ${rem}`
-          ];
-        } else {
-          const r = nonZero(-4, 4);
-          const b = nonZero(-5, 5);
-          // x^2 + bx + k has factor (x - r) => r^2 + br + k = 0 => k = -r^2 - br
-          const k = -(r * r + b * r);
-          q = `若 (x ${signStr(-r)}) 是多項式 P(x) = x<sup>2</sup> ${signStr(b)}x + k 的因式 (Factor)，求常數 k 的值。`;
-          ans = String(k); numAns = k;
-          distractors = [-k, -(r * r - b * r), r * r + b * r];
-          steps = [
-            `步驟1：由因式定理知 P(${r}) = 0，即 (${r})<sup>2</sup> ${signStr(b)}(${r}) + k = 0`,
-            `步驟2：${r * r + b * r} + k = 0 ⇒ k = ${k}`
-          ];
-        }
-        break;
-      }
-
-      /* 11. Ratio */
-      case 11: {
-        if (tpl === 1) {
-          allowSA = false;
-          const a = rand(2, 5), b1 = rand(2, 5);
-          const b2 = rand(2, 5), c = rand(2, 5);
-          const L = (b1 * b2) / gcd(b1, b2);
-          const A = a * (L / b1), B = L, C = c * (L / b2);
-          const gAll = gcd(gcd(A, B), C);
-          const rA = A / gAll, rB = B / gAll, rC = C / gAll;
-          q = `已知 a : b = ${a} : ${b1} 及 b : c = ${b2} : ${c}，求連比 a : b : c。`;
-          ans = `${rA} : ${rB} : ${rC}`;
-          distractors = [
-            `${a} : ${b1 + b2} : ${c}`,
-            `${a} : ${b1} : ${c}`,
-            `${rC} : ${rB} : ${rA}`
-          ];
-          steps = [
-            `步驟1：統一中間項 b 的最小公倍數為 ${L}`,
-            `步驟2：化簡最簡整數比得 a : b : c = ${rA} : ${rB} : ${rC}`
-          ];
-        } else {
-          const r1 = rand(2, 5), r2 = rand(3, 7);
-          const unit = rand(15, 50);
-          const total = (r1 + r2) * unit;
-          const bigger = Math.max(r1, r2) * unit;
-          q = `將 $${total} 按 ${r1} : ${r2} 的比例分給甲、乙兩人，求分得較多者所得的金額 ($)。`;
-          ans = String(bigger); numAns = bigger;
-          distractors = [Math.min(r1, r2) * unit, Math.round(total / 2), unit];
-          steps = [
-            `步驟1：總份數 = ${r1} + ${r2} = ${r1 + r2} 份，每份 = $${total} ÷ ${r1 + r2} = $${unit}`,
-            `步驟2：較多者佔 ${Math.max(r1, r2)} 份，金額 = $${unit} × ${Math.max(r1, r2)} = $${bigger}`
-          ];
-        }
-        break;
-      }
-
-      /* 12. Variations */
-      case 12: {
-        if (tpl === 1) {
-          const k = rand(2, 6);
-          const x1 = rand(2, 4), x2 = rand(5, 7);
-          const y1 = k * x1 * x1;
-          const y2 = k * x2 * x2;
-          q = `已知 y 隨 x<sup>2</sup> 正變 (varies directly)。當 x = ${x1} 時，y = ${y1}。求當 x = ${x2} 時 y 的值。`;
-          ans = String(y2); numAns = y2;
-          distractors = [k * x1 * x2, Math.round(y1 * x2 / x1), y2 + k];
-          steps = [
-            `步驟1：設 y = kx<sup>2</sup>，代入 (${x1}, ${y1}) 得 k = ${y1} ÷ ${x1 * x1} = ${k}`,
-            `步驟2：當 x = ${x2} 時，y = ${k} × ${x2}<sup>2</sup> = ${y2}`
-          ];
-        } else {
-          const x1 = rand(2, 6), y1 = rand(4, 10);
-          const prod = x1 * y1;
-          const divs = [];
-          for (let i = 1; i <= prod; i++) if (prod % i === 0 && i !== x1) divs.push(i);
-          const x2 = pick(divs.length ? divs : [prod]);
-          const y2 = prod / x2;
-          q = `已知 y 隨 x 反變 (varies inversely)。當 x = ${x1} 時，y = ${y1}。求當 x = ${x2} 時 y 的值。`;
-          ans = String(y2); numAns = y2;
-          distractors = [Math.round(y1 * x2 / x1), prod, y2 + 2];
-          steps = [
-            `步驟1：設 y = k / x，常數 k = x × y = ${x1} × ${y1} = ${prod}`,
-            `步驟2：當 x = ${x2} 時，y = ${prod} ÷ ${x2} = ${y2}`
-          ];
-        }
-        break;
-      }
-
-      /* 13. Sequences */
-      case 13: {
-        if (tpl === 1) {
-          const a = rand(-5, 12);
-          const d = nonZero(-6, 7);
-          const n = rand(8, 18);
-          const tn = a + (n - 1) * d;
-          q = `某等差數列 (Arithmetic Sequence) 的首三項為 ${a}, ${a + d}, ${a + 2 * d}, ... 。求第 ${n} 項 T(${n}) 的值。`;
-          ans = String(tn); numAns = tn;
-          distractors = [a + n * d, a + (n - 2) * d, n * (2 * a + (n - 1) * d) / 2];
-          steps = [
-            `步驟1：首項 a = ${a}，公差 d = ${d}`,
-            `步驟2：通項公式 T(${n}) = a + (${n} - 1)d = ${a} + ${n - 1}×(${d}) = ${tn}`
+            `步驟1：比較 x 項係數：(${a}) + m + (${b}) = ${c} ⇒ m = ${m}`,
+            `步驟2：比較常數項：(${a})(${m}) + (${b})n = ${d} ⇒ n = ${n}`
           ];
         } else if (tpl === 2) {
-          const a = rand(1, 5);
-          const r = pick([2, 3, -2]);
-          const n = rand(4, 6);
-          const tn = a * Math.pow(r, n - 1);
-          q = `某等比數列 (Geometric Sequence) 的首項為 ${a}，公比 r = ${r}。求第 ${n} 項 T(${n}) 的值。`;
-          ans = String(tn); numAns = tn;
-          distractors = [a * Math.pow(r, n), a + (n - 1) * r, -tn];
+          // [DSE 25_P2_Q3 型] (x + k)(x + a) + b ≡ x² + pa(x + q), 求 b
+          const p = rand(3, 6);
+          const a = nonZero(-4, 5);
+          const k = (p - 1) * a;
+          const qv = rand(2, 5);
+          const b = p * qv * a - k * a;
+          q = `若 a 及 b 為常數使得 (x ${signStr(k)})(x + a) + b ≡ x<sup>2</sup> + ${p}a(x + ${qv})，則 b =`;
+          ans = String(b); numAns = b;
+          distractors = [-b, a, p * qv * a + k * a];
           steps = [
-            `步驟1：等比數列通項公式 T(n) = a · r<sup>n-1</sup>`,
-            `步驟2：T(${n}) = ${a} × (${r})<sup>${n - 1}</sup> = ${tn}`
+            `步驟1：比較 x 項係數：${k} + a = ${p}a ⇒ a = ${a}`,
+            `步驟2：比較常數項：(${k})(${a}) + b = ${p * qv}(${a}) ⇒ b = ${b}`
           ];
         } else {
-          const a = rand(2, 8), d = rand(2, 5), n = rand(6, 12);
-          const sn = (n * (2 * a + (n - 1) * d)) / 2;
-          q = `求等差數列 ${a}, ${a + d}, ${a + 2 * d}, ... 的前 ${n} 項之和 S(${n})。`;
-          ans = String(sn); numAns = sn;
-          distractors = [a + (n - 1) * d, sn * 2, n * (a + (n - 1) * d)];
-          steps = [
-            `步驟1：首項 a = ${a}，公差 d = ${d}，項數 n = ${n}`,
-            `步驟2：S(${n}) = (${n}/2)[2(${a}) + (${n}-1)(${d})] = ${sn}`
-          ];
-        }
-        break;
-      }
-
-      /* 14. Functions */
-      case 14: {
-        if (tpl === 1) {
-          const a = rand(1, 3), b = nonZero(-5, 5), c = nonZero(-7, 7);
+          // [DSE 22_P2_Q3 型] (x + k)² + mx ≡ (x - n)(x + 1) + 2n, 求 m
           const k = nonZero(-4, 4);
-          const val = a * k * k + b * k + c;
-          q = `設函數 f(x) = ${a === 1 ? '' : a}x<sup>2</sup> ${signStr(b)}x ${signStr(c)}。求 f(${k}) 的值。`;
-          ans = String(val); numAns = val;
-          const wrongSign = -a * k * k + b * k + c;
-          distractors = [wrongSign, a * (-k) * (-k) + b * (-k) + c === val ? val + 4 : a * k * k - b * k + c, val - 2 * c];
+          const n = k * k;
+          const m = 1 - n - 2 * k;
+          q = `若 m 及 n 為常數使得 (x ${signStr(k)})<sup>2</sup> + mx ≡ (x - n)(x + 1) + 2n，則 m =`;
+          ans = String(m); numAns = m;
+          distractors = [1 + n - 2 * k, -m, n];
           steps = [
-            `步驟1：將 x = ${k} 代入函數：f(${k}) = ${a}(${k})<sup>2</sup> ${signStr(b)}(${k}) ${signStr(c)}`,
-            `步驟2：計算得 ${a * k * k} + (${b * k}) + (${c}) = ${val}`
-          ];
-        } else {
-          const m = nonZero(-5, 6), c = nonZero(-8, 8);
-          const x1 = rand(1, 5), x2 = rand(-5, -1);
-          const v1 = m * x1 + c, v2 = m * x2 + c;
-          const res = v1 + v2;
-          q = `若 g(x) = ${m}x ${signStr(c)}，求 g(${x1}) + g(${x2}) 的值。`;
-          ans = String(res); numAns = res;
-          distractors = [m * (x1 + x2) + c, v1 - v2, res - c];
-          steps = [
-            `步驟1：g(${x1}) = ${v1}，而 g(${x2}) = ${v2}`,
-            `步驟2：兩者相加（注意常數項加兩次）= ${v1} + (${v2}) = ${res}`
+            `步驟1：展開比較常數項：(${k})<sup>2</sup> = -n + 2n ⇒ n = ${n}`,
+            `步驟2：比較 x 項係數：${2 * k} + m = 1 - ${n} ⇒ m = ${m}`
           ];
         }
         break;
       }
 
-      /* 15. Inequalities (Compound & Quadratic) */
-      case 15: {
+      /* 9. Change of Subject & Algebraic Fractions (HKDSE P2 Q3–4 雙邊主項變換與異分母通分) */
+      case 9: {
         allowSA = false;
         if (tpl === 1) {
-          const low = rand(-5, 2);
-          const high = low + rand(3, 7);
-          const a = rand(2, 4);
-          q = `解複合不等式： x - 2 &gt; ${low - 2} 及 (and) ${a}x ≤ ${a * high}`;
-          ans = `${low} &lt; x ≤ ${high}`;
+          // [DSE 25_P2_Q4 型] (ac + 1)(d - k) = 2d(bc - 1), 求 c
+          const a = rand(2, 4), b = rand(3, 5), k = rand(2, 5);
+          const denD = 2 * b - a;
+          const denC = a * k;
+          q = `若 (${a}c + 1)(d - ${k}) = 2d(${b}c - 1)，則 c =`;
+          ans = `<span class="frac"><span>3d - ${k}</span><span>${denD}d + ${denC}</span></span>`;
           distractors = [
-            `x &lt; ${low} 或 x ≥ ${high}`,
-            `${low} ≤ x &lt; ${high}`,
-            `x &gt; ${high}`
+            `<span class="frac"><span>3d + ${k}</span><span>${denD}d - ${denC}</span></span>`,
+            `<span class="frac"><span>${denD}d - ${denC}</span><span>3d + ${k}</span></span>`,
+            `<span class="frac"><span>d - ${k}</span><span>${denD}d + ${denC}</span></span>`
           ];
           steps = [
-            `步驟1：分別求解得 x &gt; ${low} 及 x ≤ ${high}`,
-            `步驟2：「及 (and)」取交集，故解集為 ${low} &lt; x ≤ ${high}`
+            `步驟1：展開得 ${a}cd - ${denC}c + d - ${k} = ${2 * b}dc - 2d`,
+            `步驟2：移項合併 c 項：3d - ${k} = (${denD}d + ${denC})c ⇒ c = (3d - ${k}) / (${denD}d + ${denC})`
+          ];
+        } else if (tpl === 2) {
+          // [DSE 24_P2_Q3 型] k = a/(bm) + n, 求 m
+          const pairs = [[5, 2], [3, 2], [7, 3], [5, 4], [4, 3]];
+          const [a, b] = pick(pairs);
+          q = `若 k = <span class="frac"><span>${a}</span><span>${b}m</span></span> + n，則 m =`;
+          ans = `<span class="frac"><span>${a}</span><span>${b}(k - n)</span></span>`;
+          distractors = [
+            `<span class="frac"><span>${a}</span><span>${b}(n - k)</span></span>`,
+            `<span class="frac"><span>${b}(k - n)</span><span>${a}</span></span>`,
+            `<span class="frac"><span>${a}</span><span>${b}k - n</span></span>`
+          ];
+          steps = [
+            `步驟1：移項得 k - n = ${a} / (${b}m)`,
+            `步驟2：兩邊互換整理得 m = ${a} / [${b}(k - n)]`
           ];
         } else {
-          const r1 = rand(-6, -1), r2 = rand(2, 7);
-          const lessThan = Math.random() > 0.5;
-          q = `解二次不等式： (x + ${Math.abs(r1)})(x - ${r2}) ${lessThan ? '&lt; 0' : '&gt; 0'}`;
-          ans = lessThan ? `${r1} &lt; x &lt; ${r2}` : `x &lt; ${r1} 或 x &gt; ${r2}`;
+          // [DSE 20_P2_Q3 型] p/(ak+b) - q/(ak-b)
+          const a = rand(2, 4), b = rand(2, 5);
+          const p = rand(4, 7), qv = rand(1, 3);
+          const numK = a * (p - qv);
+          const numC = b * (p + qv);
+          const denK2 = a * a, denC2 = b * b;
+          q = `化簡 <span class="frac"><span>${p}</span><span>${a}k + ${b}</span></span> - <span class="frac"><span>${qv}</span><span>${a}k - ${b}</span></span> =`;
+          ans = `<span class="frac"><span>${numK}k - ${numC}</span><span>${denK2}k<sup>2</sup> - ${denC2}</span></span>`;
           distractors = [
-            lessThan ? `x &lt; ${r1} 或 x &gt; ${r2}` : `${r1} &lt; x &lt; ${r2}`,
-            `${-r2} &lt; x &lt; ${Math.abs(r1)}`,
-            `x &gt; ${r2}`
+            `<span class="frac"><span>${numK}k - ${b * (p - qv)}</span><span>${denK2}k<sup>2</sup> - ${denC2}</span></span>`,
+            `<span class="frac"><span>${a * (p + qv)}k - ${numC}</span><span>${denK2}k<sup>2</sup> - ${denC2}</span></span>`,
+            `<span class="frac"><span>${numK}k + ${numC}</span><span>${denK2}k<sup>2</sup> - ${denC2}</span></span>`
           ];
           steps = [
-            `步驟1：對應方程兩根為 x = ${r1} 及 x = ${r2}，拋物線開口向上`,
-            `步驟2：${lessThan ? '小於 0 取兩根之間' : '大於 0 取兩根兩側'}：${ans}`
+            `步驟1：通分母為 (${a}k + ${b})(${a}k - ${b}) = ${denK2}k<sup>2</sup> - ${denC2}`,
+            `步驟2：分子 = ${p}(${a}k - ${b}) - ${qv}(${a}k + ${b}) = ${numK}k - ${numC}`
+          ];
+        }
+        break;
+      }
+
+      /* 10. Factor / Remainder Theorem (HKDSE P2 Q6–9 因式先求常數再求值、餘式定理兩步題) */
+      case 10: {
+        if (tpl === 1) {
+          // [DSE 25_P2_Q9 / 20_P2_Q6 型] g(x) = ax³ + bax² + C，已知 x + r 為因式，求 g(r)
+          const r = pick([2, 3]);
+          const a = nonZero(-3, 4);
+          const b = r + rand(1, 2);
+          const C = -a * r * r * (b - r); // ensures g(-r) = 0!
+          const gVal = a * Math.pow(r, 3) + b * a * r * r + C;
+          q = `設 g(x) = ax<sup>3</sup> + ${b}ax<sup>2</sup> ${signStr(C)}，其中 a 為常數。若 x + ${r} 為 g(x) 的因式，則 g(${r}) =`;
+          ans = String(gVal); numAns = gVal;
+          distractors = [0, a, -gVal];
+          steps = [
+            `步驟1：由因式定理 g(-${r}) = 0 ⇒ a(${-Math.pow(r, 3)} + ${b * r * r}) ${signStr(C)} = 0 ⇒ a = ${a}`,
+            `步驟2：代入求得 g(${r}) = ${a}(${Math.pow(r, 3)}) + ${b * a}(${r * r}) ${signStr(C)} = ${gVal}`
+          ];
+        } else if (tpl === 2) {
+          // [DSE 17_P2_Q7 型] 已知 p(x) 可被 x - r1 整除，求除以 x + |r2| 的餘數
+          const a = rand(1, 2);
+          const r1 = rand(3, 6);
+          const r2 = rand(-3, -1);
+          const b = nonZero(-9, 5);
+          const c = -(a * r1 * r1 + b * r1);
+          const rem = a * r2 * r2 + b * r2 + c;
+          q = `設 p(x) = ${a === 1 ? '' : a}x<sup>2</sup> ${signStr(b)}x + c，其中 c 為常數。若 p(x) 可被 x - ${r1} 整除，求當 p(x) 除以 x + ${Math.abs(r2)} 時的餘數。`;
+          ans = String(rem); numAns = rem;
+          distractors = [-rem, c, a * (-r2) * (-r2) + b * (-r2) + c];
+          steps = [
+            `步驟1：p(${r1}) = 0 ⇒ ${a * r1 * r1 + b * r1} + c = 0 ⇒ c = ${c}`,
+            `步驟2：所求餘數 = p(${r2}) = ${a}(${r2})<sup>2</sup> ${signStr(b)}(${r2}) + (${c}) = ${rem}`
+          ];
+        } else {
+          // [DSE 26_P2_Q7 型] f(x) = (x + d)(x - a) + bx + c0，若 f(1 + d) = 0，求 d
+          const d0 = nonZero(-4, 4);
+          const a = rand(1, 3);
+          const b = -4 * d0 - 3 + 2 * a;
+          const c0 = 2 * d0 * d0 - (1 - a + b);
+          const cPart = c0 === 0 ? '' : ` ${signStr(c0)}`;
+          q = `設 f(x) = (x + d)(x - ${a}) ${signStr(b)}x${cPart}，其中 d 為常數。若 f(1 + d) = 0，則 d =`;
+          ans = String(d0); numAns = d0;
+          distractors = [-d0, d0 + 1, d0 - 2];
+          steps = [
+            `步驟1：代入 x = 1 + d：(1 + 2d)(${1 - a} + d) ${signStr(b)}(1 + d)${cPart} = 0`,
+            `步驟2：化簡得 2(d ${signStr(-d0)})<sup>2</sup> = 0 ⇒ d = ${d0}`
+          ];
+        }
+        break;
+      }
+
+      /* 11. Ratio (HKDSE P2 Q6, Q11–12 代數線性比、三元關係比、分式連比) */
+      case 11: {
+        allowSA = false;
+        if (tpl === 1) {
+          // [DSE 16_P2_Q11 型] (py - qx) : (rx + sy) = m : n, 求 x : y
+          const x0 = rand(2, 6);
+          const y0 = rand(x0 + 2, x0 + 7);
+          const g0 = gcd(x0, y0);
+          const rx = x0 / g0, ry = y0 / g0;
+          const p = rand(3, 4), qv = rand(1, 2), r = rand(2, 3), s = 1;
+          const M = p * ry - qv * rx; // > 0 since ry > rx and p >= 3 > qv
+          const N = r * rx + s * ry;
+          const gm = gcd(M, N);
+          const m = M / gm, n = N / gm;
+          q = `若 x 及 y 為非零數使得 (${p}y - ${qv === 1 ? '' : qv}x) : (${r}x + y) = ${m} : ${n}，則 x : y =`;
+          ans = `${rx} : ${ry}`;
+          distractors = [`${ry} : ${rx}`, `${m} : ${n}`, `${rx + 1} : ${ry + 1}`];
+          steps = [
+            `步驟1：交叉相乘：${n}(${p}y - ${qv === 1 ? '' : qv}x) = ${m}(${r}x + y)`,
+            `步驟2：移項合併 x 與 y 項，化簡得 x : y = ${rx} : ${ry}`
+          ];
+        } else if (tpl === 2) {
+          // [DSE 22_P2_Q12 型] x : y = a : b 及 px = qz - ry, 求 y : z
+          const a = rand(3, 8), b = rand(2, 7);
+          const g1 = gcd(a, b);
+          const a1 = a / g1, b1 = b / g1;
+          const p = rand(2, 3), qv = rand(3, 5), r = rand(2, 4);
+          const Y = qv * b1;
+          const Z = p * a1 + r * b1;
+          const gz = gcd(Y, Z);
+          const rY = Y / gz, rZ = Z / gz;
+          q = `設 x、y 及 z 為非零數。若 x : y = ${a1} : ${b1} 及 ${p}x = ${qv}z - ${r}y，則 y : z =`;
+          ans = `${rY} : ${rZ}`;
+          distractors = [`${rZ} : ${rY}`, `${b1} : ${qv}`, `${rY} : ${Math.abs(p * a1 - r * b1) || 1}`];
+          steps = [
+            `步驟1：設 x = ${a1}k，y = ${b1}k，代入得 ${qv}z = ${p}(${a1}k) + ${r}(${b1}k) = ${Z}k ⇒ z = (${Z}/${qv})k`,
+            `步驟2：y : z = ${b1} : (${Z}/${qv}) = ${rY} : ${rZ}`
+          ];
+        } else {
+          // [DSE 15_P2_Q11 型] a : c = a1 : c1 及 b : c = b2 : c2, 求 (a + c) : (b + c)
+          const a1 = rand(3, 7), c1 = rand(2, 4);
+          let b2 = rand(3, 7), c2 = rand(2, 5);
+          if (c1 === c2) c2++;
+          const L = (c1 * c2) / gcd(c1, c2);
+          const A = a1 * (L / c1), B = b2 * (L / c2), C = L;
+          const num = A + C, den = B + C;
+          const g = gcd(num, den);
+          q = `設 a、b 及 c 為非零數。若 a : c = ${a1 / gcd(a1, c1)} : ${c1 / gcd(a1, c1)} 及 b : c = ${b2 / gcd(b2, c2)} : ${c2 / gcd(b2, c2)}，則 (a + c) : (b + c) =`;
+          ans = `${num / g} : ${den / g}`;
+          distractors = [
+            `${a1 + c1} : ${b2 + c2}`,
+            `${den / g} : ${num / g}`,
+            `${A / gcd(A, B)} : ${B / gcd(A, B)}`
+          ];
+          steps = [
+            `步驟1：統一 c 的份數得 a : b : c = ${A} : ${B} : ${C}`,
+            `步驟2：(a + c) : (b + c) = (${A} + ${C}) : (${B} + ${C}) = ${num / g} : ${den / g}`
+          ];
+        }
+        break;
+      }
+
+      /* 12. Variations (HKDSE P2 Q11–13 聯變次方求值、變分百分變化、變分常數判斷) */
+      case 12: {
+        if (tpl === 1) {
+          // [DSE 25_P2_Q12 型] z 隨 x³ 正變且隨 y² 反變
+          const c = rand(1, 3);
+          const x1 = rand(2, 3);
+          const y2 = rand(2, 3);
+          const y1 = x1 * y2;
+          const z1 = c * x1; // k = c * y2² => z1 = c * y2² * x1³ / (x1² * y2²) = c * x1
+          let x2 = rand(3, 5);
+          if (x2 === x1) x2++;
+          const z2 = c * Math.pow(x2, 3);
+          q = `已知 z 隨 x<sup>3</sup> 正變且隨 y<sup>2</sup> 反變。當 x = ${x1} 及 y = ${y1} 時，z = ${z1}。當 x = ${x2} 及 y = ${y2} 時，z =`;
+          ans = String(z2); numAns = z2;
+          distractors = [c * x2 * x2, c * x2, z2 * y2];
+          steps = [
+            `步驟1：設 z = kx<sup>3</sup>/y<sup>2</sup>，代入得 k = ${z1}×${y1}<sup>2</sup>÷${x1}<sup>3</sup> = ${c * y2 * y2}`,
+            `步驟2：當 x = ${x2}, y = ${y2} 時，z = ${c * y2 * y2}×${x2}<sup>3</sup>÷${y2}<sup>2</sup> = ${z2}`
+          ];
+        } else if (tpl === 2) {
+          // [DSE 24_P2_Q13 / 19_P2_Q13 / 16_P2_Q12 型] 變分百分變化
+          allowSA = false;
+          const cases = [
+            {
+              desc: 'z 隨 x<sup>2</sup> 正變且隨 y 反變。若 x 增加 20% 而 y 減少 20%，則 z',
+              ans: '增加 80%',
+              wrongs: ['增加 20%', '減少 20%', '增加 50%'],
+              s1: '步驟1：新舊比值 = (1 + 20%)² ÷ (1 - 20%) = 1.44 ÷ 0.8 = 1.8',
+              s2: '步驟2：(1.8 - 1) × 100% = +80%（增加 80%）'
+            },
+            {
+              desc: 'z 隨 x<sup>2</sup> 正變且隨 √y 反變。若 x 減少 40% 而 y 增加 44%，則 z',
+              ans: '減少 70%',
+              wrongs: ['增加 70%', '減少 76%', '減少 50%'],
+              s1: '步驟1：新舊比值 = (1 - 40%)² ÷ √(1 + 44%) = 0.36 ÷ 1.2 = 0.3',
+              s2: '步驟2：(0.3 - 1) × 100% = -70%（減少 70%）'
+            },
+            {
+              desc: 'z 隨 √x 正變且隨 y 反變。若 x 減少 36% 而 y 增加 60%，則 z',
+              ans: '減少 50%',
+              wrongs: ['減少 40%', '增加 24%', '增加 50%'],
+              s1: '步驟1：新舊比值 = √(1 - 36%) ÷ (1 + 60%) = 0.8 ÷ 1.6 = 0.5',
+              s2: '步驟2：(0.5 - 1) × 100% = -50%（減少 50%）'
+            }
+          ];
+          const c = pick(cases);
+          q = `已知 ${c.desc}`;
+          ans = c.ans;
+          distractors = c.wrongs;
+          steps = [c.s1, c.s2];
+        } else {
+          // [DSE 14_P2_Q13 / PP_P2_Q13 型] 下列何者必為常數？
+          allowSA = false;
+          const p = pick([1, 3]), qv = 2;
+          const xStr = p === 1 ? 'x' : `x<sup>${p}</sup>`;
+          const yStr = `y<sup>${qv}</sup>`;
+          q = `若 z 隨 ${xStr} 正變且隨 ${yStr} 反變，則下列何者必為常數？`;
+          ans = `<span class="frac"><span>${xStr}</span><span>${yStr}z</span></span>`;
+          distractors = [
+            `${xStr}${yStr}z`,
+            `<span class="frac"><span>z</span><span>${xStr}${yStr}</span></span>`,
+            `<span class="frac"><span>${xStr}z</span><span>${yStr}</span></span>`
+          ];
+          steps = [
+            `步驟1：由題意設 z = k · ${xStr} / ${yStr}（其中 k 為非零常數）`,
+            `步驟2：移項得 ${xStr} / (${yStr}z) = 1/k，必為常數`
+          ];
+        }
+        break;
+      }
+
+      /* 13. Sequences (HKDSE P2 Q12–14 圖案點數規律、遞推數列、前 n 項和求通項) */
+      case 13: {
+        if (tpl === 1) {
+          // [DSE 22_P2_Q14 / 21_P2_Q13 型] 圖案點數規律
+          const a1 = rand(3, 9);
+          const k = rand(2, 6);
+          const m = rand(6, 9);
+          const dots = a1 + (m - 1) * (m + k);
+          q = `第 1 個圖案包含 ${a1} 粒點。對任意正整數 n，第 (n + 1) 個圖案是由第 n 個圖案加上 (2n + ${k}) 粒點組成。求第 ${m} 個圖案的點數。`;
+          ans = String(dots); numAns = dots;
+          distractors = [
+            a1 + (m - 2) * (m - 1 + k),
+            a1 + m * (m + 1 + k),
+            a1 + (m - 1) * (2 * m + k)
+          ];
+          steps = [
+            `步驟1：由第 1 至第 ${m} 個圖案共累加 n = 1 至 ${m - 1} 的 (2n + ${k})`,
+            `步驟2：總點數 = ${a1} + ∑(2n + ${k}) = ${a1} + ${m - 1}×(${m + k}) = ${dots}`
+          ];
+        } else if (tpl === 2) {
+          // [DSE 25_P2_Q13 / 23_P2_Q14 型] 遞推數列 a_(n+2) = c*a_(n+1) + a_n
+          const c = pick([1, 2]);
+          const a1 = rand(1, 5), a2 = rand(2, 6);
+          const a3 = c * a2 + a1;
+          const a4 = c * a3 + a2;
+          const a5 = c * a4 + a3;
+          const a6 = c * a5 + a4;
+          const cStr = c === 1 ? '' : `${c}`;
+          q = `設 a<sub>n</sub> 為某數列的第 n 項。若 a<sub>2</sub> = ${a2}、a<sub>5</sub> = ${a5}，且對任意正整數 n 有 a<sub>n+2</sub> = ${cStr}a<sub>n+1</sub> + a<sub>n</sub>，則 a<sub>6</sub> =`;
+          ans = String(a6); numAns = a6;
+          distractors = [a5 + a2, c * a5 + a3, a6 + a2];
+          steps = [
+            `步驟1：以 a<sub>1</sub> 表示各項推得 a<sub>3</sub>=${a3}、a<sub>4</sub>=${a4}、a<sub>5</sub>=${a5}（解得 a<sub>1</sub>=${a1}）`,
+            `步驟2：a<sub>6</sub> = ${cStr}a<sub>5</sub> + a<sub>4</sub> = ${c}×${a5} + ${a4} = ${a6}`
+          ];
+        } else {
+          // [DSE 24_P2_Q36 型] S_n = n(an + b), 求第 k 項 T_k
+          const a = rand(2, 4), b = rand(1, 5), k = rand(5, 10);
+          const sk = k * (a * k + b);
+          const sk1 = (k - 1) * (a * (k - 1) + b);
+          const tk = sk - sk1;
+          q = `某數列首 n 項之和為 n(${a}n + ${b})。求該數列的第 ${k} 項。`;
+          ans = String(tk); numAns = tk;
+          distractors = [sk, 2 * a * k + b, tk + 2 * a];
+          steps = [
+            `步驟1：第 ${k} 項 T(${k}) = S(${k}) - S(${k - 1})`,
+            `步驟2：T(${k}) = ${sk} - ${sk1} = ${tk}`
+          ];
+        }
+        break;
+      }
+
+      /* 14. Functions (HKDSE P2 Q5, Q8 函數偶對稱求常數、含參數差值與複合代入) */
+      case 14: {
+        if (tpl === 1) {
+          // [DSE 25_P2_Q8 型] f(x) = ax² + bx + k, f(r) + f(-r) = M, 求 k
+          const a = rand(1, 3), b = nonZero(-8, 9), r = rand(3, 6), k = nonZero(-7, 9);
+          const M = 2 * a * r * r + 2 * k;
+          q = `設 f(x) = ${a === 1 ? '' : a}x<sup>2</sup> ${signStr(b)}x + k，其中 k 為常數。若 f(${r}) + f(-${r}) = ${M}，求 k。`;
+          ans = String(k); numAns = k;
+          distractors = [2 * k, -k, M - a * r * r];
+          steps = [
+            `步驟1：f(${r}) + f(-${r}) 中一次項互相抵消，得 2(${a * r * r}) + 2k = ${M}`,
+            `步驟2：2k = ${2 * k} ⇒ k = ${k}`
+          ];
+        } else if (tpl === 2) {
+          // [DSE 20_P2_Q5 型] f(x) = ax² + bx + c, 求 f(1 + β) - f(1 - β)
+          allowSA = false;
+          const a = rand(2, 4);
+          let b = nonZero(-5, 5);
+          if (2 * a + b === 0) b += 1;
+          const c = nonZero(-6, 6);
+          const coef = 4 * a + 2 * b;
+          q = `設 f(x) = ${a}x<sup>2</sup> ${signStr(b)}x ${signStr(c)}。若 β 為常數，則 f(1 + β) - f(1 - β) =`;
+          ans = `${coef}β`;
+          distractors = [
+            `${2 * b}β`,
+            `${2 * a}β<sup>2</sup> ${signStr(2 * c)}`,
+            `${4 * a - 2 * b}β`
+          ];
+          steps = [
+            `步驟1：展開相減：${a}[(1+β)<sup>2</sup> - (1-β)<sup>2</sup>] ${signStr(b)}[(1+β) - (1-β)]`,
+            `步驟2：化簡得 ${a}(4β) ${signStr(b)}(2β) = ${coef}β`
+          ];
+        } else {
+          // [DSE 23_P2_Q8 型] g(x) = c - ax², 求 g(1 - mα)
+          allowSA = false;
+          const c = rand(9, 17), a = rand(2, 5), m = rand(2, 4);
+          const c0 = c - a;
+          const c1 = 2 * a * m;
+          const c2 = a * m * m;
+          q = `設 g(x) = ${c} - ${a}x<sup>2</sup>。若 α 為常數，求 g(1 - ${m}α)。`;
+          ans = `${c0} + ${c1}α - ${c2}α<sup>2</sup>`;
+          distractors = [
+            `${c0} - ${c2}α<sup>2</sup>`,
+            `${c0} - ${c1}α + ${c2}α<sup>2</sup>`,
+            `${c0} + ${c2}α<sup>2</sup>`
+          ];
+          steps = [
+            `步驟1：g(1 - ${m}α) = ${c} - ${a}(1 - ${2 * m}α + ${m * m}α<sup>2</sup>)`,
+            `步驟2：展開注意負負得正：${ans}`
+          ];
+        }
+        break;
+      }
+
+      /* 15. Inequalities (HKDSE P2 Q7, Q10, Q13 三連不等式、「或」同向合併、最小滿足整數) */
+      case 15: {
+        if (tpl === 1) {
+          // [DSE 22_P2_Q7 型] ay + b < cy + d <= e
+          allowSA = false;
+          const low = rand(-5, -1), high = rand(1, 5);
+          const a = rand(2, 4), c = a + 2, d = rand(1, 4);
+          const b = d + 2 * low;
+          const e = c * high + d;
+          q = `複合不等式 ${a}y ${signStr(b)} &lt; ${c}y + ${d} ≤ ${e} 的解為`;
+          ans = `${low} &lt; y ≤ ${high}`;
+          distractors = [
+            `${low} ≤ y &lt; ${high}`,
+            `${-high} &lt; y ≤ ${-low}`,
+            `y &gt; ${low}`
+          ];
+          steps = [
+            `步驟1：左半部 ${a}y ${signStr(b)} &lt; ${c}y + ${d} ⇒ -2y &lt; ${d - b} ⇒ y &gt; ${low}`,
+            `步驟2：右半部 ${c}y + ${d} ≤ ${e} ⇒ y ≤ ${high}，取交集得 ${ans}`
+          ];
+        } else if (tpl === 2) {
+          // [DSE 15_P2_Q6 / 21_P2_Q10 型] 「或 (or)」同向取聯集
+          allowSA = false;
+          const r1 = rand(-5, -1), r2 = r1 + rand(2, 5);
+          const a = rand(3, 6), b = rand(5, 16);
+          const rhs1 = a * r1 + b;
+          const p = rand(5, 11);
+          const rhs2 = p - 2 * r2;
+          q = `複合不等式 ${a}x + ${b} &gt; ${rhs1} 或 (or) ${p} - 2x &lt; ${rhs2} 的解為`;
+          ans = `x &gt; ${r1}`;
+          distractors = [
+            `x &gt; ${r2}`,
+            `${r1} &lt; x &lt; ${r2}`,
+            `x &lt; ${r1}`
+          ];
+          steps = [
+            `步驟1：分別解得 x &gt; ${r1} 或 x &gt; ${r2}`,
+            `步驟2：「或 (or)」取聯集（範圍較大者），故解為 x &gt; ${r1}`
+          ];
+        } else {
+          // [DSE 19_P2_Q7 型] 滿足複合不等式的最小整數
+          const k = rand(-4, 3);
+          const p = rand(5, 12);
+          const rhs1 = p - 3 * k; // p - 3x < rhs1 => x > k
+          const hi = k + 5;
+          q = `求滿足複合不等式 ${p} - 3x &lt; ${rhs1} 及 2x - 1 ≤ ${2 * hi - 1} 的最小整數 x。`;
+          ans = String(k + 1); numAns = k + 1;
+          distractors = [k, k - 1, hi];
+          steps = [
+            `步驟1：由 ${p} - 3x &lt; ${rhs1} 得 x &gt; ${k}（嚴格大於，不含 ${k}）`,
+            `步驟2：大於 ${k} 且 ≤ ${hi} 的最小整數為 ${k + 1}`
           ];
         }
         break;
       }
     }
 
-    // Decide MC vs Short Answer (Short answer only if numeric/fraction answer available)
-    const useSA = allowSA && numAns !== null && (hard ? Math.random() < 0.55 : Math.random() < 0.4);
+    // Decide MC vs Short Answer (HKDSE Paper 2 style: primarily MC, with numeric SA mixed in)
+    const useSA = allowSA && numAns !== null && (hard ? Math.random() < 0.4 : Math.random() < 0.28);
     const mcData = buildMC(ans, distractors);
 
     return {
@@ -4040,13 +4299,13 @@ const UI = (() => {
     openModal('📊 HKDSE 15 大課題答題統計', html);
   }
 
-  /* --- Teacher Backend Panel (Password: 1234 + URL Query Generator) --- */
+  /* --- Teacher Backend Panel & URL Query Generator --- */
   function openTeacherAuth() {
     AudioSys.sfx.click();
     const html = `
       <p>請輸入老師後台密碼：</p>
       <div style="display:flex;gap:10px;align-items:center;">
-        <input id="teacher-pwd-input" type="password" value="" placeholder="輸入密碼 1234"
+        <input id="teacher-pwd-input" type="password" value="" placeholder="請輸入密碼"
           style="flex:1;padding:10px;font-size:18px;font-weight:900;background:#111;color:#fff;border:2px solid var(--p4-yellow);"
           onkeydown="if(event.key==='Enter') UI.verifyTeacherPwd()">
         <button class="p4-btn" onclick="UI.verifyTeacherPwd()"><span>登入後台</span></button>
@@ -4061,12 +4320,12 @@ const UI = (() => {
 
   function verifyTeacherPwd() {
     const inp = document.getElementById('teacher-pwd-input');
-    if (inp && inp.value.trim() === '1234') {
+    if (inp && inp.value.trim() === '0814') {
       AudioSys.sfx.correct(1);
       openTeacherPanel();
     } else {
       AudioSys.sfx.wrong();
-      toast('❌ 密碼錯誤！預設密碼為 1234');
+      toast('❌ 密碼錯誤，請重新輸入！');
     }
   }
 
