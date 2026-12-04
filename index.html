@@ -3179,6 +3179,18 @@ const Story = (() => {
     renderCurrent();
   }
 
+  function playCustom(linesArray, callback) {
+    if (!linesArray || !linesArray.length) {
+      if (callback) callback();
+      return;
+    }
+    queue = linesArray.slice();
+    onComplete = callback || null;
+    Game.pausedForUI = true;
+    document.getElementById('dialogue-overlay').style.display = 'flex';
+    renderCurrent();
+  }
+
   function renderCurrent() {
     if (queue.length === 0) {
       document.getElementById('dialogue-overlay').style.display = 'none';
@@ -3198,7 +3210,7 @@ const Story = (() => {
     renderCurrent();
   }
 
-  return { play, nextLine };
+  return { play, playCustom, nextLine };
 })();
 
 /* ============================================================================
