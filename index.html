@@ -490,14 +490,23 @@
     align-items: flex-start;
     gap: 10px;
   }
-  /* Floating Enemy HP Bar anchored directly below the 3D Monster */
+  /* Floating Enemy HP Bar anchored below the 3D Monster — ONLY visible during attack impact! */
   #enemy-under-hud {
+    display: none;
     position: fixed;
-    left: 58%;
-    top: 36%;
+    left: 55%;
+    top: 24%;
     transform: translate(-50%, 6px) skewX(-8deg);
     z-index: 31;
     pointer-events: none;
+  }
+  #enemy-under-hud.impact-visible {
+    display: block;
+    animation: impactHudPop 0.2s cubic-bezier(0.18, 0.89, 0.32, 1.28);
+  }
+  @keyframes impactHudPop {
+    0% { opacity: 0; transform: translate(-50%, 16px) scale(0.82) skewX(-8deg); }
+    100% { opacity: 1; transform: translate(-50%, 6px) scale(1) skewX(-8deg); }
   }
   .enemy-hud-box {
     background: rgba(10, 10, 10, 0.92);
@@ -4733,18 +4742,18 @@ const World3D = (() => {
           battleStage.enemyMesh.position.lerp(battleStage.enemyBase, 10 * dt);
           battleStage.enemyBody.material.emissive?.setHex(0x000000);
         }
-
-        // Project Monster HP Bar directly below the 3D Monster's feet!
+        // Project Monster HP Bar directly below the 3D Monster's feet (only during post-answer attack!)
         const underHud = document.getElementById('enemy-under-hud');
-        if (underHud) {
+        if (underHud && underHud.classList.contains('impact-visible')) {
           const footPos = new THREE.Vector3(
             battleStage.enemyBase.x,
-            -0.08,
+            0.15,
             battleStage.enemyBase.z
           );
           footPos.project(camera);
           const sx = Math.max(125, Math.min(window.innerWidth - 125, (footPos.x * 0.5 + 0.5) * window.innerWidth));
-          const sy = Math.max(52, Math.min(window.innerHeight * 0.43, (-footPos.y * 0.5 + 0.5) * window.innerHeight));
+          const maxTop = window.innerHeight > window.innerWidth ? window.innerHeight * 0.25 : window.innerHeight * 0.34;
+          const sy = Math.max(52, Math.min(maxTop, (-footPos.y * 0.5 + 0.5) * window.innerHeight));
           underHud.style.left = `${sx}px`;
           underHud.style.top = `${sy}px`;
         }
@@ -5236,6 +5245,17 @@ const Battle = (() => {
 
   function isActive() { return active; }
 
+  function setEnemyHudVisible(show) {
+    const el = document.getElementById('enemy-under-hud');
+    if (!el) return;
+    if (show) {
+      el.classList.add('impact-visible');
+    } else {
+      el.classList.remove('impact-visible');
+      el.classList.remove('hit-shake');
+    }
+  }
+
   function start(enemyCfg, mode = 'normal') {
     active = true;
     enemyData = enemyCfg;
@@ -5244,6 +5264,7 @@ const Battle = (() => {
     extraTimeBonus = (mode === 'advantage') ? 10 : 0;
     combo = 0;
     if (feedbackDelayTimer) { clearTimeout(feedbackDelayTimer); feedbackDelayTimer = null; }
+    setEnemyHudVisible(false);
     Game.state = 'battle';
 
     document.getElementById('hud').style.display = 'none';
@@ -5306,6 +5327,7 @@ const Battle = (() => {
 
   function showCommandPhase() {
     clearTimer();
+    setEnemyHudVisible(false);
     // Senpai Lv.3+ Passive Regeneration per turn
     if (SaveData.senpaiLv >= 3 && SaveData.hp > 0) {
       const regenHp = Math.min(SaveData.maxHp - SaveData.hp, 6 + SaveData.senpaiLv * 2);
@@ -5347,6 +5369,7 @@ const Battle = (() => {
   }
 
   function renderQuestionPanel() {
+    setEnemyHudVisible(false);
     document.getElementById('battle-command-panel').style.display = 'none';
     document.getElementById('battle-feedback-panel').style.display = 'none';
     const qPanel = document.getElementById('battle-question-panel');
@@ -5530,12 +5553,16 @@ const Battle = (() => {
     if (feedbackDelayTimer) { clearTimeout(feedbackDelayTimer); feedbackDelayTimer = null; }
     recordTopicAttempt(currentQ.topicId, isCorrect);
 
-    // Hide Question Panel first so Player clearly sees the 3D Clash, HP Drop & Floating Damage Number!
+    // Hide Question Panel first, then pop open the Monster HP Bar ONLY during the attack strike!
     document.getElementById('battle-question-panel').style.display = 'none';
     const fbPanel = document.getElementById('battle-feedback-panel');
     const fbTitle = document.getElementById('fb-title');
     const fbSteps = document.getElementById('fb-steps');
     fbPanel.style.display = 'none';
+
+    setEnemyHudVisible(true);
+    const underHud = document.getElementById('enemy-under-hud');
+    if (underHud) void underHud.offsetWidth; // Force reflow so HP drop bar animates smoothly on pop-in!
 
     if (isCorrect) {
       combo++;
@@ -5605,11 +5632,11 @@ const Battle = (() => {
       ? '⚔️ 命中數魔！正在展開解題重點...'
       : '💥 受到數魔反擊！請留意解題步驟...';
 
-    // Let the 3D attack impact & damage popup play out before sliding up the solution box!
+    // Let the 3D attack impact, HP bar drain & damage popup play out before sliding up the solution box!
     feedbackDelayTimer = setTimeout(() => {
       if (!active) return;
       fbPanel.style.display = 'block';
-    }, 560);
+    }, 700);
   }
 
   function afterFeedbackContinue() {
@@ -5754,6 +5781,7 @@ const Battle = (() => {
   function endBattleToExplore() {
     clearTimer();
     if (feedbackDelayTimer) { clearTimeout(feedbackDelayTimer); feedbackDelayTimer = null; }
+    setEnemyHudVisible(false);
     active = false;
     World3D.exitBattleStage();
     document.getElementById('battle-screen').style.display = 'none';
