@@ -958,7 +958,7 @@
 <div id="cutin-overlay">
   <div id="cutin-stripe" class="cutin-stripe">
     <div id="cutin-title" class="cutin-title">PLAYER ADVANTAGE!</div>
-    <div id="cutin-sub" class="cutin-sub">先制攻擊！答題時間 +10 秒 ＆ 首擊雙倍傷害！</div>
+    <div id="cutin-sub" class="cutin-sub">先制攻擊！獲得首擊雙倍傷害 ＆ 額外 SP！</div>
   </div>
 </div>
 
@@ -966,7 +966,7 @@
 <div id="title-screen">
   <div class="title-top-bar">
     <div id="teacher-active-banner" class="teacher-badge-info">
-      課題範圍：全部 15 個 HKDSE 課題 ｜ 答題限時：開啟 (35秒)
+      課題範圍：全部 15 個 HKDSE 課題 ｜ 答題限時：關閉 (無限時)
     </div>
     <div style="display:flex; gap:8px;">
       <button class="p4-btn secondary" onclick="AudioSys.toggleMute()" id="title-bgm-btn"><span>🔊 音效：開</span></button>
@@ -1095,9 +1095,10 @@
     <div id="battle-question-panel">
       <div class="q-header">
         <span class="q-meta" id="q-header-meta">【四選一 MC】課題：Percentages</span>
-        <span class="timer-pill" id="q-timer-pill">⏱ 35s</span>
+        <span class="timer-pill" id="q-timer-pill">⏱ 無限時</span>
       </div>
       <div class="q-text" id="q-text-body">題目載入中...</div>
+      <div id="q-hint-box" style="display:none;background:#102027;border-left:4px solid var(--p4-cyan);padding:8px 12px;font-size:13px;color:var(--p4-cyan);font-weight:800;margin-bottom:10px;"></div>
 
       <!-- Senpai Assist Skills -->
       <div class="q-assist-bar">
@@ -2077,7 +2078,7 @@ let SaveData = DefaultState();
 
 const TeacherConfig = {
   enabledTopics: TOPICS.map(t => t.id),
-  timerEnabled: true,
+  timerEnabled: false,
   baseSeconds: 35,
   fromUrl: false
 };
@@ -2336,6 +2337,8 @@ const World3D = (() => {
   let npcs = [];
   let slashEffectMesh = null;
   let slashAnimTimer = 0;
+  let bossBarrierMesh = null;
+  let barrierToastCooldown = 0;
 
   // Street boundaries: Z from +26 (Safe Zone South) to -95 (Mist Zone North), X from -9.5 to +9.5
   const BOUNDS = { minX: -9.2, maxX: 9.2, minZ: -92, maxZ: 25 };
@@ -2441,6 +2444,28 @@ const World3D = (() => {
     safeLine.rotation.x = -Math.PI / 2;
     safeLine.position.set(0, 0.03, 2);
     scene.add(safeLine);
+
+    // Boss Seal Barrier Wall (z = -76, blocks player & keeps Boss anchored until chapter minions cleared)
+    bossBarrierMesh = new THREE.Group();
+    const wallMesh = new THREE.Mesh(
+      new THREE.PlaneGeometry(20, 5.2),
+      new THREE.MeshBasicMaterial({ color: 0xFF2A55, transparent: true, opacity: 0.26, side: THREE.DoubleSide })
+    );
+    wallMesh.position.y = 2.6;
+    const topBeam = new THREE.Mesh(
+      new THREE.BoxGeometry(20, 0.18, 0.18),
+      new THREE.MeshBasicMaterial({ color: 0xFFE600 })
+    );
+    topBeam.position.y = 5.2;
+    const floorBeam = new THREE.Mesh(
+      new THREE.PlaneGeometry(20, 0.65),
+      new THREE.MeshBasicMaterial({ color: 0xFF2A55, side: THREE.DoubleSide })
+    );
+    floorBeam.rotation.x = -Math.PI / 2;
+    floorBeam.position.y = 0.04;
+    bossBarrierMesh.add(wallMesh, topBeam, floorBeam);
+    bossBarrierMesh.position.set(0, 0, -76);
+    scene.add(bossBarrierMesh);
 
     // Buildings & Hong Kong Neon Signboards
     const signs = [
@@ -2847,15 +2872,30 @@ const World3D = (() => {
 
   function update(dt, moveVec, isExploring) {
     const t = clock.elapsedTime;
+    if (barrierToastCooldown > 0) barrierToastCooldown -= dt;
+
+    const bossUnlocked = Game.isBossUnlocked();
+    if (bossBarrierMesh) bossBarrierMesh.visible = !bossUnlocked;
 
     if (isExploring && playerGroup) {
+      // Ensure player is never trapped behind a newly-active Boss barrier
+      if (!bossUnlocked && playerGroup.position.z < -75.2) {
+        playerGroup.position.z = -74.8;
+      }
+
       // Move Player
       const speed = 9.2;
       if (moveVec.len > 0.05) {
         const nx = playerGroup.position.x + moveVec.x * speed * dt;
         const nz = playerGroup.position.z + moveVec.z * speed * dt;
+        const activeMinZ = bossUnlocked ? BOUNDS.minZ : -75.2;
+        if (!bossUnlocked && nz < -75.2 && barrierToastCooldown <= 0) {
+          barrierToastCooldown = 2.4;
+          const req = Game.getChapTargetKills();
+          UI.toast(`⚡ 首領結界保護中！請先在街上淨化 ${req} 隻數魔 (${SaveData.chapKills}/${req})！`);
+        }
         playerGroup.position.x = Math.max(BOUNDS.minX, Math.min(BOUNDS.maxX, nx));
-        playerGroup.position.z = Math.max(BOUNDS.minZ, Math.min(BOUNDS.maxZ, nz));
+        playerGroup.position.z = Math.max(activeMinZ, Math.min(BOUNDS.maxZ, nz));
         const targetRot = Math.atan2(moveVec.x, moveVec.z);
         playerGroup.rotation.y = targetRot;
 
@@ -2911,10 +2951,16 @@ const World3D = (() => {
         const dx = px - e.mesh.position.x;
         const dz = pz - e.mesh.position.z;
         const dist = Math.hypot(dx, dz);
+        const bossSealed = e.isBoss && !bossUnlocked;
+
+        if (bossSealed) {
+          // Keep sealed Boss anchored behind the barrier so it cannot chase & trap the player
+          e.mesh.position.set(e.homeX, 0, e.homeZ);
+        }
 
         // Check Vision Cone if player is outside safe zone
         let seesPlayer = false;
-        if (!inSafeZone && dist < e.coneRadius) {
+        if (!inSafeZone && !bossSealed && dist < e.coneRadius) {
           const forwardX = Math.sin(e.mesh.rotation.y);
           const forwardZ = Math.cos(e.mesh.rotation.y);
           const dot = (dx * forwardX + dz * forwardZ) / (dist || 1);
@@ -2929,7 +2975,7 @@ const World3D = (() => {
           e.labelEl.classList.add('alert');
           e.labelEl.textContent = `❗ 警戒追擊！[${e.topicZh}]`;
           AudioSys.sfx.alert();
-        } else if (inSafeZone || dist > e.coneRadius * 1.45) {
+        } else if (inSafeZone || bossSealed || dist > e.coneRadius * 1.45) {
           if (e.alerted) {
             e.alerted = false;
             e.coneMat.color.setHex(0xFFE600);
@@ -2941,7 +2987,7 @@ const World3D = (() => {
           }
         }
 
-        if (e.alerted && !inSafeZone) {
+        if (e.alerted && !inSafeZone && !bossSealed) {
           // Chase player rapidly
           const chaseAng = Math.atan2(dx, dz);
           e.mesh.rotation.y = chaseAng;
@@ -2970,7 +3016,7 @@ const World3D = (() => {
 
         // Body Contact -> ENEMY AMBUSH!
         const hitRadius = e.isBoss ? 2.0 : 1.35;
-        if (!inSafeZone && dist < hitRadius && slashAnimTimer <= 0) {
+        if (!inSafeZone && !bossSealed && dist < hitRadius && slashAnimTimer <= 0) {
           Game.triggerBattleFromStreet(e, 'ambush');
           break;
         }
@@ -3217,7 +3263,10 @@ const Battle = (() => {
       SaveData.hp = Math.max(1, SaveData.hp - ambushDmg);
       UI.toast(`⚠️ 遭數魔偷襲！先損失 ${ambushDmg} HP！`);
     } else if (mode === 'advantage') {
-      UI.toast(`⚡ 先制攻擊！首擊 2 倍傷害 ＆ 首題 +10 秒！`);
+      SaveData.sp = Math.min(SaveData.maxSp, SaveData.sp + 10);
+      UI.toast(TeacherConfig.timerEnabled
+        ? `⚡ 先制攻擊！首擊 2 倍傷害 ＆ 首題 +10 秒！`
+        : `⚡ 先制攻擊！首擊 2 倍傷害 ＆ 回復 10 SP！`);
     }
 
     updateBattleHUD();
@@ -3299,6 +3348,8 @@ const Battle = (() => {
     const typeLabel = currentQ.type === 'MC' ? '【四選一 MC】' : '【數字短答題】';
     document.getElementById('q-header-meta').textContent = `${typeLabel} ${currentQ.topicName}`;
     document.getElementById('q-text-body').innerHTML = currentQ.questionHtml;
+    const hintBox = document.getElementById('q-hint-box');
+    if (hintBox) { hintBox.style.display = 'none'; hintBox.innerHTML = ''; }
 
     // Senpai Assist Buttons
     const cost5050 = SaveData.senpaiLv >= 4 ? 5 : 10;
@@ -3309,10 +3360,16 @@ const Battle = (() => {
     btn5050.innerHTML = `✨ 學姐支援：刪去兩個錯誤選項 (${cost5050} SP)`;
     btn5050.disabled = !(SaveData.senpaiLv >= 1 && currentQ.type === 'MC' && SaveData.sp >= cost5050 && !used5050);
 
-    btnTime.innerHTML = SaveData.senpaiLv >= 2
-      ? `⏳ 學姐支援：延長時間 +15秒 (${costTime} SP)`
-      : `🔒 學姐羈絆 Lv.2 解鎖時間延長`;
-    btnTime.disabled = !(SaveData.senpaiLv >= 2 && TeacherConfig.timerEnabled && SaveData.sp >= costTime && !usedTime);
+    if (SaveData.senpaiLv < 2) {
+      btnTime.innerHTML = `🔒 學姐羈絆 Lv.2 解鎖解題提示`;
+      btnTime.disabled = true;
+    } else if (TeacherConfig.timerEnabled) {
+      btnTime.innerHTML = `⏳ 學姐支援：+15秒 ＆ 第一步提示 (${costTime} SP)`;
+      btnTime.disabled = !(SaveData.sp >= costTime && !usedTime);
+    } else {
+      btnTime.innerHTML = `💡 學姐支援：顯示解題第一步提示 (${costTime} SP)`;
+      btnTime.disabled = !(SaveData.sp >= costTime && !usedTime);
+    }
 
     // Render MC or Short Answer Numpad
     const mcGrid = document.getElementById('mc-grid');
@@ -3383,14 +3440,21 @@ const Battle = (() => {
 
   function useAssistTime() {
     const cost = SaveData.senpaiLv >= 4 ? 4 : 8;
-    if (usedTime || !TeacherConfig.timerEnabled || SaveData.sp < cost) return;
+    if (usedTime || SaveData.senpaiLv < 2 || SaveData.sp < cost) return;
     SaveData.sp -= cost;
     usedTime = true;
-    timerLeft += 15;
     AudioSys.sfx.click();
-    const pill = document.getElementById('q-timer-pill');
-    pill.textContent = `⏱ ${timerLeft}s`;
-    if (timerLeft > 8) pill.classList.remove('urgent');
+    if (TeacherConfig.timerEnabled) {
+      timerLeft += 15;
+      const pill = document.getElementById('q-timer-pill');
+      pill.textContent = `⏱ ${timerLeft}s`;
+      if (timerLeft > 8) pill.classList.remove('urgent');
+    }
+    const hintBox = document.getElementById('q-hint-box');
+    if (hintBox && currentQ && currentQ.steps[0]) {
+      hintBox.innerHTML = `💡 學姐提示：${currentQ.steps[0]}`;
+      hintBox.style.display = 'block';
+    }
     document.getElementById('assist-time-btn').disabled = true;
     updateBattleHUD();
   }
@@ -3855,7 +3919,7 @@ const UI = (() => {
     const nextCost = lv * 130;
     const perks = [
       { l: 1, t: 'Lv.1 初識羈絆（已解鎖）', d: '戰鬥中可施展「刪去兩個錯誤 MC 選項 (50/50)」' },
-      { l: 2, t: 'Lv.2 課後特訓', d: '解鎖「延長時間 +15秒」技能，且每題基礎限時額外 +3 秒' },
+      { l: 2, t: 'Lv.2 課後特訓', d: '解鎖「顯示解題第一步提示」（若開啟限時更可額外延長 +15秒）' },
       { l: 3, t: 'Lv.3 默契共鳴', d: '戰鬥中每回合自動回復 HP 與 SP' },
       { l: 4, t: 'Lv.4 心眼看破', d: '學姐所有戰鬥輔助技能 SP 消耗減半！' },
       { l: 5, t: 'Lv.5 破曉誓約（最高級）', d: 'Combo 連擊傷害加成大幅提升，且戰鬥金幣與經驗 +15%！' }
@@ -4074,7 +4138,7 @@ const UI = (() => {
       .filter(cb => cb.checked)
       .map(cb => parseInt(cb.value, 10));
     if (selected.length === 0) selected.push(1);
-    const timerOn = document.getElementById('t-timer-cb')?.checked ?? true;
+    const timerOn = document.getElementById('t-timer-cb')?.checked ?? false;
     const secVal = Math.max(10, Math.min(180, parseInt(document.getElementById('t-sec-input')?.value || '35', 10) || 35));
     return { selected, timerOn, secVal };
   }
@@ -4173,6 +4237,10 @@ const Game = (() => {
 
   function chapTargetKills(chap) {
     return chap >= 3 ? 4 : 3;
+  }
+
+  function isBossUnlocked() {
+    return SaveData.chapKills >= chapTargetKills(SaveData.chapter);
   }
 
   function startMainGame() {
@@ -4304,7 +4372,9 @@ const Game = (() => {
     if (mode === 'advantage') {
       stripe.classList.remove('ambush');
       title.textContent = 'PLAYER ADVANTAGE!';
-      sub.textContent = '玩家先制攻擊！答題時間 +10秒 ＆ 首擊雙倍傷害！';
+      sub.textContent = TeacherConfig.timerEnabled
+        ? '玩家先制攻擊！答題時間 +10秒 ＆ 首擊雙倍傷害！'
+        : '玩家先制攻擊！獲得首擊雙倍傷害 ＆ 額外回復 10 SP！';
       AudioSys.sfx.advantage();
     } else {
       stripe.classList.add('ambush');
@@ -4328,7 +4398,9 @@ const Game = (() => {
     // Check if Boss requires clearing chapter minions first
     const req = chapTargetKills(SaveData.chapter);
     if (enemyObj.isBoss && SaveData.chapKills < req) {
-      World3D.setPlayerPos(0, -73, 0);
+      enemyObj.mesh.position.set(enemyObj.homeX, 0, enemyObj.homeZ);
+      enemyObj.alerted = false;
+      World3D.setPlayerPos(World3D.getPlayerPos().x, -74.5, 0);
       UI.toast(`⚡ 首領結界保護中！請先在街上淨化 ${req} 隻數魔 (${SaveData.chapKills}/${req})！`);
       return;
     }
@@ -4481,6 +4553,8 @@ const Game = (() => {
     get pausedForUI() { return pausedForUI; },
     set pausedForUI(v) { pausedForUI = v; },
     init,
+    isBossUnlocked,
+    getChapTargetKills: () => chapTargetKills(SaveData.chapter),
     startMainGame,
     startEndlessFromTitle,
     backToTitle,
