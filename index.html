@@ -1089,6 +1089,12 @@
     padding: 8px;
     font-size: 12px;
     font-family: monospace;
+    user-select: text;
+    -webkit-user-select: text;
+  }
+  input, textarea, select {
+    user-select: text;
+    -webkit-user-select: text;
   }
 
   /* Toast Notification */
@@ -1218,7 +1224,7 @@
     </div>
     <div class="minimap-wrap">
       <canvas id="minimap-canvas" width="116" height="132"></canvas>
-      <div class="minimap-legend">🟦普通箱 🟨金箱 🟥數魔</div>
+      <div class="minimap-legend">🟢NPC 🟦箱 🟨金箱 🟥怪</div>
     </div>
   </div>
 
@@ -2928,7 +2934,10 @@ const DefaultState = () => ({
   districtMode: 'auto', // 'auto' | 'mongkok' | 'tst' | 'central' | 'ssp'
   langMode: 'bi',    // 'bi': 中英對照 Bilingual (Default), 'en': English, 'zh': 中文
   items: { tea: 2, fish: 1 },
-  storySeen: { ch1Intro: false, ch2Intro: false, ch3Intro: false },
+  totalKills: 0,
+  scholarClaimed: 0,
+  chapSupplyClaimed: 0,
+  storySeen: { ch1Intro: false, ch2Intro: false, ch3Intro: false, ch1Mid: false, ch2Mid: false, ch3Mid: false },
   topicStats: {}     // { [topicId]: { total: 0, wrong: 0 } }
 });
 
@@ -2963,7 +2972,10 @@ function loadSaveAndParams() {
       SaveData = Object.assign(DefaultState(), parsed);
       SaveData.items = Object.assign({ tea: 2, fish: 1 }, parsed.items || {});
       SaveData.topicStats = parsed.topicStats || {};
-      SaveData.storySeen = Object.assign({ ch1Intro: false, ch2Intro: false, ch3Intro: false }, parsed.storySeen || {});
+      SaveData.storySeen = Object.assign(
+        { ch1Intro: false, ch2Intro: false, ch3Intro: false, ch1Mid: false, ch2Mid: false, ch3Mid: false },
+        parsed.storySeen || {}
+      );
     }
   } catch (e) {
     console.warn('Save load error:', e);
@@ -3129,11 +3141,61 @@ function drawCharacterPortrait(speakerKey) {
     g.strokeStyle = '#000'; g.lineWidth = 3;
     g.beginPath(); g.arc(47, 56, 6, Math.PI, 0); g.stroke();
     g.beginPath(); g.arc(73, 56, 6, Math.PI, 0); g.stroke();
+  } else if (speakerKey === 'leo') {
+    // Best Friend Leo (Silver Grey Tabby with Headphones & Bandage)
+    g.fillStyle = '#1E3A8A';
+    g.fillRect(24, 86, 72, 34);
+    g.fillStyle = '#94A3B8';
+    g.beginPath(); g.moveTo(26, 48); g.lineTo(34, 14); g.lineTo(52, 38); g.fill();
+    g.beginPath(); g.moveTo(94, 48); g.lineTo(86, 14); g.lineTo(68, 38); g.fill();
+    g.beginPath(); g.arc(60, 58, 28, 0, Math.PI * 2); g.fill();
+    g.fillStyle = '#FFFFFF';
+    g.fillRect(64, 40, 14, 6); // cheek bandage
+    g.fillStyle = '#10B981';
+    g.fillRect(45, 53, 8, 9); g.fillRect(67, 53, 8, 9);
+    g.strokeStyle = '#FF2A55'; g.lineWidth = 5;
+    g.beginPath(); g.arc(60, 86, 22, 0.1 * Math.PI, 0.9 * Math.PI); g.stroke();
+  } else if (speakerKey === 'fortune') {
+    // Temple Street Mystic Cat Granny
+    g.fillStyle = '#581C87';
+    g.fillRect(20, 86, 80, 34);
+    g.fillStyle = '#C084FC';
+    g.beginPath(); g.moveTo(26, 48); g.lineTo(34, 15); g.lineTo(52, 38); g.fill();
+    g.beginPath(); g.moveTo(94, 48); g.lineTo(86, 15); g.lineTo(68, 38); g.fill();
+    g.beginPath(); g.arc(60, 58, 28, 0, Math.PI * 2); g.fill();
+    g.fillStyle = '#111';
+    g.beginPath(); g.arc(48, 56, 8, 0, Math.PI * 2); g.fill();
+    g.beginPath(); g.arc(72, 56, 8, 0, Math.PI * 2); g.fill();
+    g.fillStyle = '#FFE600';
+    g.beginPath(); g.arc(60, 38, 4, 0, Math.PI * 2); g.fill();
+  } else if (speakerKey === 'min') {
+    // Top Student Min (Cream Cat with Prefect Badge & Red Glasses)
+    g.fillStyle = '#0F766E';
+    g.fillRect(24, 86, 72, 34);
+    g.fillStyle = '#FEF3C7';
+    g.beginPath(); g.moveTo(28, 46); g.lineTo(35, 14); g.lineTo(52, 36); g.fill();
+    g.beginPath(); g.moveTo(92, 46); g.lineTo(85, 14); g.lineTo(68, 36); g.fill();
+    g.beginPath(); g.arc(60, 58, 27, 0, Math.PI * 2); g.fill();
+    g.strokeStyle = '#EF4444'; g.lineWidth = 3;
+    g.strokeRect(39, 50, 17, 11); g.strokeRect(64, 50, 17, 11);
+    g.beginPath(); g.moveTo(56, 55); g.lineTo(64, 55); g.stroke();
+  } else if (speakerKey === 'tat') {
+    // Uncle Tat Vintage Radio Repair Master
+    g.fillStyle = '#334155';
+    g.fillRect(22, 86, 76, 34);
+    g.fillStyle = '#64748B';
+    g.beginPath(); g.moveTo(26, 48); g.lineTo(34, 16); g.lineTo(52, 38); g.fill();
+    g.beginPath(); g.moveTo(94, 48); g.lineTo(86, 16); g.lineTo(68, 38); g.fill();
+    g.beginPath(); g.arc(60, 58, 28, 0, Math.PI * 2); g.fill();
+    g.fillStyle = '#E2E8F0';
+    g.fillRect(42, 66, 36, 5); // moustache
+    g.fillStyle = '#FFE600';
+    g.fillRect(46, 52, 8, 8); g.fillRect(66, 52, 8, 8);
   }
 }
 
 /* ============================================================================
-   5. STORY SYSTEM (3 Chapters with Plot Twist)
+   5. STORY SYSTEM (《04:44 綠袖子試場異聞》— 3 Chapters + Mid-Chapter Twists)
    ============================================================================ */
 const Story = (() => {
   let queue = [];
@@ -3141,37 +3203,47 @@ const Story = (() => {
 
   const SCRIPTS = {
     ch1Intro: [
-      { key: 'dj_k', name: '深夜電台 DJ・K先生', text: '「沙沙……各位被困在黃色迷霧中的考生，歡迎收聽午夜試場頻道。我是你們的引路人 K先生。」' },
-      { key: 'hero', name: '貓影主角', text: '「這條香港霓虹商店街怎麼被濃霧封鎖了？連補習社外的同學都變成了發呆的影子！」' },
-      { key: 'dj_k', name: '深夜電台 DJ・K先生', text: '「街上徘徊的『數魔』吞噬了同學們的理智。拿起你手中的文具聖劍，到後方的迷霧試場街區擊敗 3 隻數魔，再淨化守門巨影吧！」' },
-      { key: 'senpai', name: '神秘學姐', text: '「等等，新生！記住：趁數魔還沒撞上你前揮劍斬中牠，就能觸發『先制攻擊』！若需要升級輔助技或補給凍檸茶，隨時回來前段安全區找我們。」' }
+      { key: 'leo', name: '死黨・阿朗 (語音留言)', text: '「喂！聽唔聽到呀？今晚 11 點 59 分之後時鐘冇跳去開考日，反而跳咗去『04:44』！成條旺角街頭響起變調嘅《Greensleeves》……」' },
+      { key: 'hero', name: '貓影主角', text: '「阿朗頭先衝咗出安全區搵佢張准考證，點解成條街俾黃色濃霧封鎖晒？！」' },
+      { key: 'dj_k', name: '午夜電台 DJ・K先生', text: '「沙沙……歡迎收聽 FM 44.4 霧夜試場電台。想救回被考場焦慮吞噬嘅同學？拿起你把文具聖劍，去街區斬開 3 隻數魔奪回『准考證碎片』啦。」' },
+      { key: 'senpai', name: '神秘學姐・曉嵐', text: '「小心！安全區入面有阿朗留低嘅背囊、學霸小敏嘅 DSE 急救筆記同廟街貓神婆；去到街區中段廣場仲可以搵收音機師傅『達叔』免費回血！」' }
+    ],
+    ch1Mid: [
+      { key: 'leo', name: '死黨・阿朗', text: '「太好啦！你幫我執返第一塊准考證碎片！但係我頭先喺霧入面見到……啲數魔身上竟然印住十年前嘅舊制試題編號？！」' },
+      { key: 'senpai', name: '神秘學姐・曉嵐', text: '「北方嘅首領結界已經碎裂！打倒守門巨獸，我哋去尖沙咀鐘樓查清楚電台發射站嘅真相！」' }
     ],
     ch1Boss: [
-      { key: 'dj_k', name: '深夜電台 DJ・K先生', text: '「幹得好！前方就是第一章的守門巨影『狂暴百分比巨獸』，用你的計算力粉碎牠！」' }
+      { key: 'dj_k', name: '午夜電台 DJ・K先生', text: '「呵呵，竟然咁快集齊碎片？試下突破呢隻由無數考生計錯數怨念凝成嘅『狂暴百分比巨獸』啦！」' }
     ],
     ch2Intro: [
-      { key: 'dj_k', name: '深夜電台 DJ・K先生', text: '「太出色了！歡迎來到尖沙咀海旁！只要再幫我收集這片海港的數學核心，大家就永遠不用再面對殘酷的公開試了……」' },
-      { key: 'senpai', name: '神秘學姐', text: '「慢著！你看前方的尖沙咀鐘樓，指針完全停頓了！我剛才追查了電台訊號源——根本沒有甚麼救援者！」' },
-      { key: 'hero', name: '貓影主角', text: '「學姐，妳說甚麼？！那一直引導我的 K先生究竟是誰？」' },
-      { key: 'senpai', name: '神秘學姐', text: '「『K先生』其實是全港考生逃避 DSE 壓力所凝聚出來的集體幻象大 Boss！他利用你擊敗數魔吸收能量，企圖把所有人永遠困在『不用考試的昨日黃霧』裡！」' },
-      { key: 'boss_k', name: '幻象黑幕・K先生', text: '「呵呵呵……被發現了嗎？永遠停留在放學吹海風、喝凍檸茶的昨天不好嗎？既然你們想醒來，就試試突破鐘樓下的『停滯鐘樓守衛』吧！」' }
+      { key: 'dj_k', name: '午夜電台 DJ・K先生', text: '「做得好！歡迎嚟到尖沙咀海旁。只要再幫我淨化呢度嘅數魔，我就會實現大家嘅願望——令聽日朝早嘅 DSE 永遠消失！」' },
+      { key: 'tat', name: '收音機師傅・達叔', text: '「後生仔，唔好信佢！我修咗幾十年收音機，認得呢把聲——佢係十年前失蹤嘅傳奇補習名師『簡Sir (Mr. K)』！」' },
+      { key: 'senpai', name: '神秘學姐・曉嵐', text: '「原來係咁！當年簡Sir最愛惜嘅學生喺試場崩潰失手，佢自責之下產生執念，同全港考生逃避現實嘅恐懼融合，化為幻象黑幕『K先生』！」' },
+      { key: 'boss_k', name: '執念幻象・K先生', text: '「被識穿咗嗎……只要將尖沙咀鐘樓永遠鎖死喺開考前嘅 04:44，就唔會再有人因為公開試而流淚！留喺溫柔嘅昨日黃霧入面啦！」' }
+    ],
+    ch2Mid: [
+      { key: 'min', name: '學霸委員・小敏', text: '「鐘樓外圍嘅時間鎖已經鬆動！逃避唔會令我哋變強，快啲去北方擊破『停滯鐘樓魔像』，撥動停頓嘅秒針！」' }
     ],
     ch2Boss: [
-      { key: 'boss_k', name: '幻象黑幕・K先生', text: '「鐘樓的時間已經停止！這尊『停滯鐘樓魔像』會將你們連同試卷一起封印在維港迷霧中！」' }
+      { key: 'boss_k', name: '執念幻象・K先生', text: '「時間已經靜止！呢尊『停滯鐘樓魔像』會將你哋連同《Greensleeves》嘅旋律一齊封印喺維港海底！」' }
     ],
     ch3Intro: [
-      { key: 'hero', name: '貓影主角', text: '「逃避並不能令迷霧散去！真正的勇氣，是在看清題目結構後一步步推導出答案！」' },
-      { key: 'senpai', name: '神秘學姐', text: '「說得好！我們已經抵達最終章的中環電車峽谷『破霧的黎明』。先清除最後 4 隻精銳數魔，一起直面摩天大樓盡頭的 K先生幻象核心！」' }
+      { key: 'hero', name: '貓影主角', text: '「鐘樓重新跳動了！但最後嘅黃霧核心退守咗去中環叮叮摩天峽谷！」' },
+      { key: 'leo', name: '死黨・阿朗', text: '「兄弟，就算聽日份卷幾難，我都想堂堂正正同你一齊行入禮堂考埋佢！一齊去斬開最後 4 隻精銳數魔啦！」' },
+      { key: 'senpai', name: '神秘學姐・曉嵐', text: '「最終決戰！簡Sir嘅幻象核心會隨時切換唔同 DSE 課題護盾，準備好你最強嘅裝備同道具！」' }
+    ],
+    ch3Mid: [
+      { key: 'tat', name: '收音機師傅・達叔', text: '「FM 44.4 嘅干擾波已經減弱到極限！北方結界全開，去幫簡Sir解開呢個困住十幾年嘅心結啦！」' }
     ],
     ch3Boss: [
-      { key: 'boss_k', name: '終極幻象核心・K先生', text: '「愚蠢的考生啊！我融合了全部數學課題的迷惘護盾——每受重創就會切換不同課題領域！在無盡公式前絕望吧！」' },
-      { key: 'hero', name: '貓影主角', text: '「不論你切換哪一個課題，我都會逐一破解！迎接破曉吧！」' }
+      { key: 'boss_k', name: '終極幻象核心・簡Sir (K先生)', text: '「既然你哋執意要踏入殘酷嘅黎明試場……就用實力證明俾我睇！我融合咗全部 15 大課題嘅終極試煉，接招啦！」' },
+      { key: 'hero', name: '貓影主角', text: '「多謝你嘅指導，簡Sir！無論題目點變，我哋都會一步步推導出正確答案！」' }
     ],
     ending: [
-      { key: 'boss_k', name: '消散的 K先生', text: '「竟然連複合課題的幻象都被你斬開了……看來，你們已經不再害怕踏入真正的試場了……」' },
-      { key: 'senpai', name: '神秘學姐', text: '「看！商店街上空的黃霧正在散開，清晨的陽光照射進來了！」' },
-      { key: 'hero', name: '貓影主角', text: '「太好了，同學們都清醒過來了！這場霧夜試場的特訓，一定會成為我們迎戰 DSE 的最強力量！」' },
-      { key: 'shop', name: '士多橘貓老闆', text: '「恭喜通關喵！已為你解鎖『二周目 New Game+』（保留全部等級、聖劍與羈絆），並可隨時挑戰『深夜無限試場』衝擊最高層數紀錄！」' }
+      { key: 'boss_k', name: '釋懷的簡Sir', text: '「精彩嘅解題步驟……睇嚟今屆嘅考生，比我想像中更加堅強。係時候熄咪收台喇，祝各位……金榜題名。」' },
+      { key: 'leo', name: '死黨・阿朗', text: '「睇下天空！手錶跳去 07:30 喇，黃霧散晒，晨光射入香港街頭喇！」' },
+      { key: 'senpai', name: '神秘學姐・曉嵐', text: '「恭喜你突破霧夜試場！呢份冷靜拆題嘅勇氣，一定會陪住你喺真正嘅 DSE 奪取佳績！」' },
+      { key: 'shop', name: '士多橘貓老闆', text: '「恭喜通關喵！已解鎖『二周目 New Game+』（保留全部等級、聖劍與羈絆），亦可以隨時挑戰『深夜無限試場』衝擊最高層數紀錄！」' }
     ]
   };
 
@@ -4198,12 +4270,12 @@ const World3D = (() => {
         new THREE.BoxGeometry(0.14, 0.14, 2.3),
         new THREE.MeshBasicMaterial({ color: 0xFFE600 })
       );
-      core.position.z = 1.22;
+      core.position.z = 1.2;
       weaponMeshGroup.add(blade, core);
     }
   }
 
-  // Safe Zone 3 Interactive NPCs + Endless Tower Portal
+  // Safe Zone 6 Interactive NPCs + Endless Portal + Midtown Plaza Uncle Tat (Visible from Chapter 1!)
   function buildSafeZoneNPCs() {
     npcs.forEach(n => {
       scene.remove(n.mesh);
@@ -4212,10 +4284,14 @@ const World3D = (() => {
     npcs = [];
 
     const defs = [
-      { id: 'shop',    name: '🏪 士多橘貓老闆 (商店)', x: -8.5, z: 17, color: 0xFB923C, hat: 0x16A34A },
-      { id: 'senpai',  name: '✨ 神秘學姐 (羈絆升級)', x:  8.5, z: 17, color: 0x18181B, hat: 0xFFE600 },
-      { id: 'trainer', name: '🔥 心魔特訓員 (錯題本雙倍賞)', x: -8.5, z: 9,  color: 0xE11D48, hat: 0xFFFFFF },
-      { id: 'endless', name: '🗼 深夜無限試場傳送門', x:  8.5, z: 9,  color: 0x00E5FF, isPortal: true }
+      { id: 'leo',     name: '🎧 死黨阿朗 (劇情/免費補給)', x: -4.2, z: 12.2, color: 0x94A3B8, hat: 0xEF4444 },
+      { id: 'min',     name: '📚 學霸小敏 (公式筆記/獎學金)', x:  4.2, z: 12.2, color: 0xFDE68A, hat: 0x0F766E },
+      { id: 'shop',    name: '🏪 士多橘貓老闆 (商店)',       x: -10.5, z: 15.2, color: 0xFB923C, hat: 0x16A34A },
+      { id: 'senpai',  name: '✨ 神秘學姐曉嵐 (羈絆升級)',   x:  10.5, z: 15.2, color: 0x18181B, hat: 0xFFE600 },
+      { id: 'fortune', name: '🔮 廟街貓神婆 (DSE求籤加持)',  x: -10.5, z: 7.5,  color: 0xA855F7, hat: 0xFFE600 },
+      { id: 'trainer', name: '🔥 心魔特訓員 (錯題雙倍賞)',   x:   0.0, z: 6.8,  color: 0xE11D48, hat: 0xFFFFFF },
+      { id: 'endless', name: '🗼 深夜無限試場傳送門',         x:  10.5, z: 7.5,  color: 0x00E5FF, isPortal: true },
+      { id: 'tat',     name: '📻 收音機師傅達叔 (中途免費回血)', x: 0.0, z: -34.2, color: 0x64748B, hat: 0x38BDF8 }
     ];
 
     const container = document.getElementById('labels-container');
@@ -4241,9 +4317,10 @@ const World3D = (() => {
         const earGeo = new THREE.ConeGeometry(0.2, 0.4, 4);
         const e1 = new THREE.Mesh(earGeo, new THREE.MeshLambertMaterial({ color: d.hat })); e1.position.set(-0.25, 2.22, 0);
         const e2 = new THREE.Mesh(earGeo, new THREE.MeshLambertMaterial({ color: d.hat })); e2.position.set(0.25, 2.22, 0);
+        const ringColor = d.id === 'tat' ? 0x00E676 : 0xFFE600;
         const ring = new THREE.Mesh(
           new THREE.RingGeometry(0.9, 1.15, 20),
-          new THREE.MeshBasicMaterial({ color: 0xFFE600, side: THREE.DoubleSide })
+          new THREE.MeshBasicMaterial({ color: ringColor, side: THREE.DoubleSide })
         );
         ring.rotation.x = -Math.PI / 2;
         ring.position.y = 0.03;
@@ -5007,6 +5084,14 @@ const World3D = (() => {
       g.fillRect(mapX(c.x) - 2.5, mapZ(c.z) - 2.5, 5, 5);
     });
 
+    // Interactive NPCs (Bright Green Dots on Mini-Map so players spot Safe Zone & Midtown Plaza NPCs!)
+    npcs.forEach(n => {
+      g.fillStyle = '#00E676';
+      g.beginPath();
+      g.arc(mapX(n.x), mapZ(n.z), 2.8, 0, Math.PI * 2);
+      g.fill();
+    });
+
     // Enemies (Red dots, Boss = larger purple/red diamond)
     enemies.forEach(e => {
       g.fillStyle = e.isBoss ? '#FF2A55' : '#FB7185';
@@ -5760,12 +5845,21 @@ const Battle = (() => {
       Game.onChapterBossDefeated(goldGain, leveled);
     } else {
       SaveData.chapKills++;
+      SaveData.totalKills = (SaveData.totalKills || 0) + 1;
       saveGame();
       Game.updateHUD();
       UI.toast(`⚔️ 淨化數魔！+$${goldGain} 💰${leveled ? ' ｜ 升至 LV.' + SaveData.lv + '！' : ''}`);
       // Respawn street enemies if street runs low
       if (World3D.getEnemies().filter(e => !e.isBoss).length === 0) {
         World3D.spawnStreetEnemies();
+      }
+      // Trigger Mid-Chapter Story Moment as soon as Boss Barrier unlocks!
+      const req = Game.getChapTargetKills();
+      const midKey = `ch${SaveData.chapter}Mid`;
+      if (SaveData.chapKills === req && !SaveData.storySeen[midKey]) {
+        SaveData.storySeen[midKey] = true;
+        saveGame();
+        setTimeout(() => Story.play(midKey), 350);
       }
     }
   }
@@ -6182,9 +6276,9 @@ const UI = (() => {
         <div style="font-size:13px;font-weight:900;color:var(--p4-yellow);margin-bottom:6px;">
           🔗 學生專屬分享連結（放上 GitHub Pages 後直接派發給不同班別，免改 Code！）：
         </div>
-        <input type="text" id="t-share-url" class="url-box" readonly value="">
+        <input type="text" id="t-share-url" class="url-box" readonly value="" onclick="this.select()">
         <div style="display:flex;justify-content:space-between;gap:10px;margin-top:10px;flex-wrap:wrap;">
-          <button class="p4-btn secondary" onclick="UI.copyShareUrl()"><span>📋 複製學生分享連結</span></button>
+          <button class="p4-btn secondary" id="copy-url-btn" onclick="UI.copyShareUrl()"><span>📋 複製學生分享連結</span></button>
           <button class="p4-btn" onclick="UI.applyTeacherSettings()"><span>💾 立即套用至本機遊戲</span></button>
         </div>
       </div>
@@ -6242,14 +6336,55 @@ const UI = (() => {
   function copyShareUrl() {
     const urlInput = document.getElementById('t-share-url');
     if (!urlInput) return;
-    urlInput.focus();
-    urlInput.select();
-    try {
-      document.execCommand('copy');
+    const text = urlInput.value;
+    if (!text) return;
+
+    const markCopied = () => {
       AudioSys.sfx.correct(1);
-      toast('📋 已複製學生專屬分享連結！');
-    } catch (e) {
-      toast('請手動全選複製上方網址欄');
+      toast('✅ 已成功複製學生專屬分享連結！');
+      const btn = document.getElementById('copy-url-btn');
+      if (btn) {
+        btn.innerHTML = '<span>✅ 已複製連結！</span>';
+        setTimeout(() => {
+          if (document.getElementById('copy-url-btn')) {
+            document.getElementById('copy-url-btn').innerHTML = '<span>📋 複製學生分享連結</span>';
+          }
+        }, 2000);
+      }
+    };
+
+    // Fallback helper using a temporary selectable textarea (works on iOS Safari, Android & sandboxed iframes!)
+    const legacyCopy = () => {
+      const ta = document.createElement('textarea');
+      ta.value = text;
+      ta.setAttribute('readonly', '');
+      ta.style.position = 'fixed';
+      ta.style.top = '0';
+      ta.style.left = '0';
+      ta.style.opacity = '0';
+      ta.style.userSelect = 'text';
+      ta.style.webkitUserSelect = 'text';
+      document.body.appendChild(ta);
+      ta.focus();
+      ta.select();
+      ta.setSelectionRange(0, text.length);
+      let ok = false;
+      try {
+        ok = document.execCommand('copy');
+      } catch (err) {
+        ok = false;
+      }
+      document.body.removeChild(ta);
+      urlInput.focus();
+      urlInput.select();
+      if (ok) markCopied();
+      else toast('⚠️ 瀏覽器限制自動複製，已為你全選網址，請按 Ctrl+C / 長按複製');
+    };
+
+    if (navigator.clipboard && window.isSecureContext) {
+      navigator.clipboard.writeText(text).then(markCopied).catch(legacyCopy);
+    } else {
+      legacyCopy();
     }
   }
 
@@ -6329,55 +6464,50 @@ const UI = (() => {
     toast('🎁 街區與橫巷的所有寶箱已重新刷新！');
   }
 
-  /* --- TREASURE CHEST INTERACTION & GOLDEN CHEST ONE-SHOT QUIZ --- */
+  /* --- Treasure Chest Interaction (Normal = Instant Open, Golden = 1-Attempt Quiz) --- */
   let activeGoldenChest = null;
-  let activeChestQ = null;
-  let chestSaBuf = '';
+  let activeGoldenQ = null;
+  let goldenSaBuffer = '';
+  let goldenAttempted = false;
 
   function openChest(chestObj) {
     if (!chestObj || chestObj.opened) return;
-
-    // 1. Normal Chest -> Instant Open & Reward!
     if (!chestObj.golden) {
       World3D.markChestResult(chestObj, true);
-      AudioSys.sfx.levelUp();
-      const goldGain = 45 + Math.floor(Math.random() * 55) + SaveData.lv * 8;
+      const goldGain = 45 + Math.floor(Math.random() * 45) + SaveData.chapter * 15;
+      const gotTea = Math.random() < 0.6;
       SaveData.gold += goldGain;
-      let itemMsg = '';
-      const roll = Math.random();
-      if (roll < 0.5) {
-        SaveData.items.tea = (SaveData.items.tea || 0) + 1;
-        itemMsg = ' ＆ 🧃凍檸茶 x1';
-      } else if (roll < 0.85) {
-        SaveData.items.fish = (SaveData.items.fish || 0) + 1;
-        itemMsg = ' ＆ 🍢咖喱魚蛋 x1';
-      }
+      if (gotTea) SaveData.items.tea = (SaveData.items.tea || 0) + 1;
+      else SaveData.items.fish = (SaveData.items.fish || 0) + 1;
+      AudioSys.sfx.levelUp();
       saveGame();
       Game.updateHUD();
-      toast(`📦 開啟普通寶箱！獲得 💰$${goldGain}${itemMsg}！`);
+      toast(`📦 開啟普通寶箱！獲得 +$${goldGain} ＆ ${gotTea ? '🧃凍檸茶 x1' : '🍢咖喱魚蛋 x1'}！`);
       return;
     }
 
-    // 2. Golden Chest -> One-Attempt DSE Math Quiz!
     AudioSys.sfx.advantage();
     activeGoldenChest = chestObj;
-    activeChestQ = MathEngine.generate(chestObj.topicId, true);
-    chestSaBuf = '';
+    activeGoldenQ = MathEngine.generate(chestObj.topicId, true);
+    goldenSaBuffer = '';
+    goldenAttempted = false;
 
     const letters = ['A', 'B', 'C', 'D'];
-    let inputSection = '';
-    if (activeChestQ.type === 'MC') {
-      inputSection = `<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px;">
-        ${activeChestQ.options.map((opt, idx) => `
+    let inputHtml = '';
+    if (activeGoldenQ.type === 'MC') {
+      inputHtml = `<div style="display:grid;grid-template-columns:1fr;gap:8px;margin-top:8px;">
+        ${activeGoldenQ.options.map((opt, idx) => `
           <button class="mc-opt" onclick="UI.submitGoldenChestMC(${idx})">
             <span class="mc-letter">${letters[idx]}</span><span>${opt}</span>
           </button>
         `).join('')}
       </div>`;
     } else {
-      inputSection = `
+      inputHtml = `
         <div style="display:flex;flex-direction:column;gap:8px;margin-top:8px;">
-          <div id="chest-sa-display" style="background:#fff;color:#000;border:3px solid var(--p4-yellow);padding:8px 14px;font-size:21px;font-weight:900;min-height:44px;"></div>
+          <div class="sa-display-row">
+            <div id="chest-sa-display" style="flex:1;background:#fff;color:#000;border:3px solid var(--p4-yellow);padding:8px 14px;font-size:22px;font-weight:900;min-height:46px;display:flex;align-items:center;"></div>
+          </div>
           <div class="numpad-grid">
             <button class="num-key" onclick="UI.chestNumKey('7')">7</button>
             <button class="num-key" onclick="UI.chestNumKey('8')">8</button>
@@ -6392,8 +6522,8 @@ const UI = (() => {
             <button class="num-key" onclick="UI.chestNumKey('3')">3</button>
             <button class="num-key func-key" onclick="UI.chestNumKey('-')">− 負號</button>
             <button class="num-key" onclick="UI.chestNumKey('0')">0</button>
-            <button class="num-key func-key" onclick="UI.chestNumKey('.')">.</button>
-            <button class="num-key func-key" onclick="UI.chestNumKey('/')">/</button>
+            <button class="num-key func-key" onclick="UI.chestNumKey('.')">. 小數</button>
+            <button class="num-key func-key" onclick="UI.chestNumKey('/')">/ 分數</button>
             <button class="num-key submit-key" style="grid-column:span 1;" onclick="UI.submitGoldenChestSA()">✔ 提交</button>
           </div>
         </div>
@@ -6401,119 +6531,298 @@ const UI = (() => {
     }
 
     const html = `
-      <div style="background:#291800;border-left:4px solid var(--p4-yellow);padding:10px 12px;font-size:13px;">
-        ⚠️ <b>金色寶箱試煉 (One-Attempt Only)</b>：每個金色寶箱<b>只有 1 次回答機會</b>！答對可奪得豐厚金幣、經驗與雙補給品；答錯寶箱將永久鎖死！
+      <div style="background:#291800;border-left:4px solid var(--p4-yellow);padding:8px 12px;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:6px;">
+        <span>⚠️ <b>注意：每個金色寶箱只有 1 次回答機會！</b>答錯將立即鎖死！</span>
+        <button type="button" class="lang-pill" onclick="UI.cycleLangMode()">🌐 切換中英</button>
       </div>
-      <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:6px;">
-        <span style="color:var(--p4-yellow);font-weight:900;font-size:13px;">課題：${activeChestQ.topicName}</span>
-        <button type="button" class="lang-pill" onclick="UI.cycleLangMode()">🌐 切換中/英</button>
-      </div>
-      <div class="q-text" style="margin-bottom:4px;">${activeChestQ.questionHtml}</div>
-      <div id="chest-quiz-interactive">${inputSection}</div>
+      <div style="font-size:12px;color:var(--p4-yellow);font-weight:900;">課題：${activeGoldenQ.topicName}</div>
+      <div class="q-text">${activeGoldenQ.questionHtml}</div>
+      <div id="golden-chest-interactive">${inputHtml}</div>
     `;
-
-    openModal('👑 金色試煉寶箱 — 限一次作答機會！', html);
+    openModal('👑 金色試煉寶箱 (Golden Chest)', html);
     applyBodyLangClass(TeacherConfig.lang);
   }
 
   function chestNumKey(k) {
+    if (goldenAttempted) return;
     AudioSys.sfx.click();
-    if (k === 'DEL') chestSaBuf = chestSaBuf.slice(0, -1);
-    else if (k === 'CLR') chestSaBuf = '';
-    else if (k === '-') chestSaBuf = chestSaBuf.startsWith('-') ? chestSaBuf.slice(1) : '-' + chestSaBuf;
+    if (k === 'DEL') goldenSaBuffer = goldenSaBuffer.slice(0, -1);
+    else if (k === 'CLR') goldenSaBuffer = '';
+    else if (k === '-') goldenSaBuffer = goldenSaBuffer.startsWith('-') ? goldenSaBuffer.slice(1) : '-' + goldenSaBuffer;
     else if (k === '.') {
-      if (!chestSaBuf.includes('.') && !chestSaBuf.includes('/')) chestSaBuf += (chestSaBuf === '' || chestSaBuf === '-' ? '0.' : '.');
+      if (!goldenSaBuffer.includes('.') && !goldenSaBuffer.includes('/')) {
+        goldenSaBuffer += (goldenSaBuffer === '' || goldenSaBuffer === '-' ? '0.' : '.');
+      }
     } else if (k === '/') {
-      if (chestSaBuf.length > 0 && chestSaBuf !== '-' && !chestSaBuf.includes('/') && !chestSaBuf.includes('.')) chestSaBuf += '/';
-    } else if (chestSaBuf.length < 12) {
-      chestSaBuf += k;
+      if (goldenSaBuffer.length > 0 && goldenSaBuffer !== '-' && !goldenSaBuffer.includes('/') && !goldenSaBuffer.includes('.')) {
+        goldenSaBuffer += '/';
+      }
+    } else if (goldenSaBuffer.length < 12) {
+      goldenSaBuffer += k;
     }
-    const el = document.getElementById('chest-sa-display');
-    if (el) el.textContent = chestSaBuf;
+    const disp = document.getElementById('chest-sa-display');
+    if (disp) disp.textContent = goldenSaBuffer;
   }
 
-  function submitGoldenChestMC(idx) {
-    if (!activeGoldenChest || !activeChestQ) return;
-    const ok = (idx === activeChestQ.correctIndex);
-    finalizeGoldenChestAttempt(ok, activeChestQ.options[idx]);
-  }
+  function resolveGoldenChest(isCorrect, chosenStr) {
+    if (goldenAttempted || !activeGoldenChest || !activeGoldenQ) return;
+    goldenAttempted = true;
+    recordTopicAttempt(activeGoldenQ.topicId, isCorrect);
+    World3D.markChestResult(activeGoldenChest, isCorrect);
 
-  function submitGoldenChestSA() {
-    if (!activeGoldenChest || !activeChestQ) return;
-    if (!chestSaBuf || chestSaBuf === '-') {
-      toast('請先輸入數字答案！');
-      return;
-    }
-    const val = MathEngine.parseNumericAnswer(chestSaBuf);
-    const ok = !isNaN(val) && Math.abs(val - activeChestQ.numericAnswer) < 1e-4;
-    finalizeGoldenChestAttempt(ok, chestSaBuf);
-  }
-
-  function finalizeGoldenChestAttempt(isCorrect, chosenStr) {
-    const chest = activeGoldenChest;
-    const q = activeChestQ;
-    activeGoldenChest = null;
-    activeChestQ = null;
-
-    recordTopicAttempt(q.topicId, isCorrect);
-    World3D.markChestResult(chest, isCorrect);
-
-    const box = document.getElementById('chest-quiz-interactive');
-    if (!box) return;
-
+    const box = document.getElementById('golden-chest-interactive');
     if (isCorrect) {
-      AudioSys.sfx.levelUp();
-      const goldGain = 170 + SaveData.lv * 22;
-      const expGain = 65 + SaveData.lv * 10;
+      const goldGain = 150 + SaveData.chapter * 35;
+      const expGain = 75 + SaveData.chapter * 20;
       SaveData.gold += goldGain;
       SaveData.exp += expGain;
       SaveData.items.tea = (SaveData.items.tea || 0) + 1;
       SaveData.items.fish = (SaveData.items.fish || 0) + 1;
-
       while (SaveData.exp >= SaveData.lv * 65) {
         SaveData.exp -= SaveData.lv * 65;
         SaveData.lv++;
-        SaveData.maxHp += 18; SaveData.maxSp += 8;
-        SaveData.hp = SaveData.maxHp; SaveData.sp = SaveData.maxSp;
+        SaveData.maxHp += 18;
+        SaveData.maxSp += 8;
+        SaveData.hp = SaveData.maxHp;
+        SaveData.sp = SaveData.maxSp;
         SaveData.atk += 5;
       }
+      AudioSys.sfx.levelUp();
       saveGame();
       Game.updateHUD();
-
-      box.innerHTML = `
-        <div style="background:#062e18;border:2px solid var(--p4-green);padding:12px;">
-          <div style="color:var(--p4-green);font-size:18px;font-weight:900;margin-bottom:6px;">
-            🎉 解鎖成功！奪得金色寶箱秘寶！
-          </div>
-          <div style="color:var(--p4-yellow);font-weight:900;margin-bottom:8px;">
-            獲得：💰$${goldGain} ＋ ✨${expGain} EXP ＋ 🧃凍檸茶x1 ＋ 🍢魚蛋x1！
-          </div>
-          <div style="font-size:13px;color:#ddd;">${q.steps[0]}<br>${q.steps[1]}</div>
-          <div style="text-align:right;margin-top:10px;">
-            <button class="p4-btn" onclick="UI.closeModal()"><span>收下寶物 ▶</span></button>
-          </div>
-        </div>
-      `;
+      if (box) {
+        box.innerHTML = `
+          <div style="background:#052e16;border:2px solid var(--p4-green);padding:12px;">
+            <div style="color:var(--p4-green);font-weight:900;font-size:17px;margin-bottom:6px;">
+              🎉 破解成功！獲得大獎：+$${goldGain} 💰、+${expGain} EXP、🧃凍檸茶 x1 ＆ 🍢魚蛋 x1！
+            </div>
+            <div style="font-size:13px;color:#ddd;">${activeGoldenQ.steps[0]}<br>${activeGoldenQ.steps[1]}</div>
+            <div style="text-align:right;margin-top:10px;">
+              <button class="p4-btn" onclick="UI.closeModal()"><span>收下寶物 ▶</span></button>
+            </div>
+          </div>`;
+      }
     } else {
       AudioSys.sfx.wrong();
       saveGame();
-      box.innerHTML = `
-        <div style="background:#290810;border:2px solid var(--p4-red);padding:12px;">
-          <div style="color:var(--p4-red);font-size:17px;font-weight:900;margin-bottom:6px;">
-            🔒 答錯了（你的答案：${chosenStr}）！金色寶箱已永久鎖上！
-          </div>
-          <div style="color:var(--p4-yellow);font-weight:900;margin-bottom:6px;">
-            🎯 正確答案 Correct Answer：${q.correctDisplay}
-          </div>
-          <div style="font-size:13px;color:#eee;line-height:1.5;">
-            📖 ${q.steps[0]}<br>📖 ${q.steps[1]}
-          </div>
-          <div style="text-align:right;margin-top:10px;">
-            <button class="p4-btn secondary" onclick="UI.closeModal()"><span>記下重點並離開</span></button>
-          </div>
-        </div>
-      `;
+      if (box) {
+        box.innerHTML = `
+          <div style="background:#2a0810;border:2px solid var(--p4-red);padding:12px;">
+            <div style="color:var(--p4-red);font-weight:900;font-size:16px;margin-bottom:6px;">
+              🔒 答錯了（你的作答：${chosenStr}）！此金色寶箱已永久鎖死！
+            </div>
+            <div style="color:var(--p4-yellow);font-weight:900;margin-bottom:4px;">🎯 正確答案：${activeGoldenQ.correctDisplay}</div>
+            <div style="font-size:13px;color:#ddd;">📖 ${activeGoldenQ.steps[0]}<br>📖 ${activeGoldenQ.steps[1]}</div>
+            <div style="text-align:right;margin-top:10px;">
+              <button class="p4-btn secondary" onclick="UI.closeModal()"><span>關閉視窗</span></button>
+            </div>
+          </div>`;
+      }
     }
+  }
+
+  function submitGoldenChestMC(idx) {
+    if (!activeGoldenQ) return;
+    resolveGoldenChest(idx === activeGoldenQ.correctIndex, activeGoldenQ.options[idx]);
+  }
+
+  function submitGoldenChestSA() {
+    if (!activeGoldenQ || activeGoldenQ.type !== 'SA') return;
+    if (!goldenSaBuffer || goldenSaBuffer === '-') {
+      toast('請先輸入數字答案！');
+      return;
+    }
+    const val = MathEngine.parseNumericAnswer(goldenSaBuffer);
+    const ok = !isNaN(val) && Math.abs(val - activeGoldenQ.numericAnswer) < 1e-4;
+    resolveGoldenChest(ok, goldenSaBuffer);
+  }
+
+  /* --- NEW NPC 4: Best Friend Leo (Story Clues, Replay Story & Free Chapter Supply Pack) --- */
+  function openLeoModal() {
+    const req = Game.getChapTargetKills();
+    const canClaim = (SaveData.chapSupplyClaimed || 0) < SaveData.chapter;
+    const html = `
+      <div style="background:#0f172a;border-left:4px solid #38BDF8;padding:10px 12px;line-height:1.55;">
+        🎧 <b>死黨・阿朗 (Leo)</b>：「兄弟！好彩有你喺度！呢度係我收集返嚟嘅《04:44 綠袖子異聞》線索，每章仲可以喺我度免費拎一次應急補給包！」<br>
+        🎫 本章准考證碎片進度：<b style="color:var(--p4-yellow);">${Math.min(SaveData.chapKills, req)} / ${req}</b>
+      </div>
+      <div class="shop-item">
+        <div class="shop-item-info">
+          <h4>🎒 阿朗的應急背囊補給（第 ${SaveData.chapter} 章限定免費）</h4>
+          <p>免費獲得 🧃港式凍檸茶 x1 ＋ 🍢咖喱魚蛋 x1</p>
+        </div>
+        <button class="p4-btn" ${canClaim ? '' : 'disabled'} onclick="UI.claimLeoSupply()">
+          <span>${canClaim ? '免費領取' : '本章已領取'}</span>
+        </button>
+      </div>
+      <div class="shop-item">
+        <div class="shop-item-info">
+          <h4>🎬 重溫第 ${SaveData.chapter} 章《04:44 綠袖子試場異聞》劇情</h4>
+          <p>隨時重看本章主線懸疑對話與人物關係</p>
+        </div>
+        <button class="p4-btn secondary" onclick="UI.replayChapterIntro()"><span>播放劇情</span></button>
+      </div>
+    `;
+    openModal('🎧 死黨阿朗・線索與應急補給', html);
+  }
+
+  function claimLeoSupply() {
+    if ((SaveData.chapSupplyClaimed || 0) >= SaveData.chapter) return;
+    SaveData.chapSupplyClaimed = SaveData.chapter;
+    SaveData.items.tea = (SaveData.items.tea || 0) + 1;
+    SaveData.items.fish = (SaveData.items.fish || 0) + 1;
+    AudioSys.sfx.levelUp();
+    saveGame();
+    Game.updateHUD();
+    openLeoModal();
+    toast('🎒 已領取阿朗的補給：凍檸茶 x1 ＋ 咖喱魚蛋 x1！');
+  }
+
+  function replayChapterIntro() {
+    closeModal();
+    const key = SaveData.chapter === 1 ? 'ch1Intro' : (SaveData.chapter === 2 ? 'ch2Intro' : 'ch3Intro');
+    Story.play(key);
+  }
+
+  /* --- NEW NPC 5: Temple Street Mystic Cat Granny (DSE Lucky Fortune Sticks) --- */
+  function openFortuneModal() {
+    const html = `
+      <div style="background:#240a38;border-left:4px solid #C084FC;padding:10px 12px;line-height:1.55;">
+        🔮 <b>廟街貓神婆</b>：「誠心搖一枝『文曲星 DSE 靈籤』啦喵！每次香油錢 $30，隨時抽中永久能力加持或幸運獎學金！」<br>
+        持有金幣：<b style="color:var(--p4-yellow);">$${SaveData.gold}</b> ｜ 當前攻擊力：<b>${SaveData.atk}</b>
+      </div>
+      <div id="fortune-result-box" style="background:#151515;border:2px dashed #C084FC;padding:12px;text-align:center;font-size:14px;">
+        點擊下方按鈕搖籤筒，祈求 5** 考運亨通！
+      </div>
+      <div style="text-align:right;">
+        <button class="p4-btn" ${SaveData.gold >= 30 ? '' : 'disabled'} onclick="UI.drawFortuneStick()">
+          <span>🎋 搖籤祈福 ($30)</span>
+        </button>
+      </div>
+    `;
+    openModal('🔮 廟街貓神婆・文曲星求籤檔', html);
+  }
+
+  function drawFortuneStick() {
+    if (SaveData.gold < 30) return;
+    SaveData.gold -= 30;
+    const roll = Math.random();
+    let title = '', poem = '', effect = '';
+
+    if (roll < 0.30) {
+      SaveData.atk += 3;
+      title = '🌟【上上籤・文曲星下凡】';
+      poem = '「十字相乘一筆通，判別大零兩根逢！」';
+      effect = '⚔️ 永久攻擊力 +3！';
+    } else if (roll < 0.58) {
+      SaveData.maxHp += 12;
+      SaveData.hp = Math.min(SaveData.maxHp, SaveData.hp + 30);
+      title = '✨【大吉籤・菠蘿油添力】';
+      poem = '「凍檸少甜精神爽，通宵溫書氣血旺！」';
+      effect = '💚 永久最大 HP +12（並回復 30 HP）！';
+    } else if (roll < 0.82) {
+      SaveData.maxSp += 6;
+      SaveData.sp = SaveData.maxSp;
+      title = '💫【中吉籤・靈光一閃】';
+      poem = '「餘式因式心中有，秘劍連斬無敵手！」';
+      effect = '💙 永久最大 SP +6 並全滿回復 SP！';
+    } else {
+      SaveData.gold += 68;
+      title = '💰【偏財吉籤・阿媽封利是】';
+      poem = '「開考利是袋穩陣，買齊裝備入禮堂！」';
+      effect = '🧧 獲得幸運利是 $68！';
+    }
+
+    AudioSys.sfx.levelUp();
+    saveGame();
+    Game.updateHUD();
+    openFortuneModal();
+    const box = document.getElementById('fortune-result-box');
+    if (box) {
+      box.innerHTML = `<div style="color:var(--p4-yellow);font-weight:900;font-size:16px;margin-bottom:4px;">${title}</div>
+        <div style="color:#eee;margin-bottom:6px;">${poem}</div>
+        <div style="color:var(--p4-green);font-weight:900;">${effect}</div>`;
+    }
+  }
+
+  /* --- NEW NPC 6: Top Student Min (HKDSE Quick Formula Notes & Kill-Milestone Scholarship) --- */
+  function openMinModal() {
+    const totalK = SaveData.totalKills || SaveData.chapKills || 0;
+    const nextTarget = ((SaveData.scholarClaimed || 0) + 1) * 3;
+    const canScholar = totalK >= nextTarget;
+
+    const html = `
+      <div style="background:#062825;border-left:4px solid var(--p4-green);padding:10px 12px;line-height:1.5;">
+        📚 <b>學霸委員・小敏</b>：「我整理咗最常考嘅 HKDSE Paper 2 急救公式卡！另外每累積淨化 3 隻數魔，都可以向學生會申請 $120 獎學金！」
+      </div>
+      <div class="shop-item">
+        <div class="shop-item-info">
+          <h4>🏆 學生會勤學獎學金 ($120)</h4>
+          <p>累積淨化進度：<b>${totalK} / ${nextTarget}</b> 隻數魔</p>
+        </div>
+        <button class="p4-btn" ${canScholar ? '' : 'disabled'} onclick="UI.claimMinScholarship()">
+          <span>${canScholar ? '領取 $120' : '尚未達標'}</span>
+        </button>
+      </div>
+      <div style="background:#141414;border:2px solid #333;padding:10px 12px;font-size:13px;line-height:1.65;">
+        <div style="color:var(--p4-yellow);font-weight:900;margin-bottom:4px;">📝 小敏的 DSE 核心公式速覽 (Bilingual Cheat Sheet)：</div>
+        • <b>Indices 指數</b>：a<sup>m</sup> · a<sup>n</sup> = a<sup>m+n</sup> ｜ (a<sup>m</sup>)<sup>n</sup> = a<sup>mn</sup> ｜ a<sup>-n</sup> = 1/a<sup>n</sup><br>
+        • <b>Quadratics 二次方程</b>：Δ = b² − 4ac（等根 Equal roots ⇒ Δ = 0）｜ Vertex 頂點 a(x−h)²+k ⇒ (h, k)<br>
+        • <b>Coord Geom 直線垂直</b>：L₁ ⊥ L₂ ⇒ m₁ × m₂ = −1（ax+by+c=0 斜率 slope m = −a/b）<br>
+        • <b>Similar Solids 相似立體</b>：面積比 Area = (L₁:L₂)² ｜ 體積比 Volume = (L₁:L₂)³<br>
+        • <b>Remainder Thm 餘式定理</b>：p(x) ÷ (x − a) 餘數 Remainder = p(a)；可整除 Divisible ⇒ p(a) = 0<br>
+        • <b>Rounding 誤差範圍</b>：準確至 d（nearest d）⇒ 下限 ≤ x &lt; 上限（半格 ± d/2）
+      </div>
+    `;
+    openModal('📚 學霸小敏・DSE 公式急救站', html);
+  }
+
+  function claimMinScholarship() {
+    const totalK = SaveData.totalKills || SaveData.chapKills || 0;
+    const nextTarget = ((SaveData.scholarClaimed || 0) + 1) * 3;
+    if (totalK < nextTarget) return;
+    SaveData.scholarClaimed = (SaveData.scholarClaimed || 0) + 1;
+    SaveData.gold += 120;
+    AudioSys.sfx.levelUp();
+    saveGame();
+    Game.updateHUD();
+    openMinModal();
+    toast('🏆 已領取學生會獎學金 +$120！');
+  }
+
+  /* --- NEW NPC 7: Uncle Tat in Midtown Plaza (Z = -34.2) — Free Mid-Map Full Heal & Mystery Tapes --- */
+  function openTatModal() {
+    SaveData.hp = SaveData.maxHp;
+    SaveData.sp = SaveData.maxSp;
+    AudioSys.sfx.levelUp();
+    saveGame();
+    Game.updateHUD();
+
+    const html = `
+      <div style="background:#112233;border-left:4px solid var(--p4-cyan);padding:10px 12px;line-height:1.55;">
+        📻 <b>收音機師傅・達叔</b>：「行到街區中段攰喇啩？坐低飲啖熱茶，我已經幫你<b>免費補滿晒 HP 同 SP</b> 喇！」
+      </div>
+      <div class="shop-item">
+        <div class="shop-item-info">
+          <h4>📼 播放《十年前 FM 44.4 簡Sir 神秘錄音帶》</h4>
+          <p>了解霧夜試場與《Greensleeves》廣播背後嘅隱藏真相</p>
+        </div>
+        <button class="p4-btn secondary" onclick="UI.playTatSecretTape()"><span>收聽錄音帶</span></button>
+      </div>
+      <div style="text-align:right;">
+        <button class="p4-btn" onclick="UI.closeModal()"><span>⚡ 精神百倍繼續出發！</span></button>
+      </div>
+    `;
+    openModal('📻 街區中央廣場・達叔收音機維修檔', html);
+  }
+
+  function playTatSecretTape() {
+    closeModal();
+    Story.playCustom([
+      { key: 'tat', name: '收音機師傅・達叔', text: '「呢盒卡式帶係十年前簡Sir失蹤前留喺我舖頭維修嘅……你聽下入面段聲。」' },
+      { key: 'dj_k', name: '舊錄音帶中的簡Sir', text: '「每逢公開試聽力開考前，收音機都會播《Greensleeves》。見到學生因為緊張到手震連識做嘅題目都計錯，我真係好想幫佢哋將時間停住……」' },
+      { key: 'tat', name: '收音機師傅・達叔', text: '「唉，簡Sir本心唔壞，只係太過保護學生先至走火入魔。後生仔，幫佢解開呢個心結啦！」' }
+    ]);
   }
 
   /* --- Reset Save Confirmation Modal (Zero alert/confirm) --- */
@@ -6567,6 +6876,15 @@ const UI = (() => {
     chestNumKey,
     submitGoldenChestMC,
     submitGoldenChestSA,
+    openLeoModal,
+    claimLeoSupply,
+    replayChapterIntro,
+    openFortuneModal,
+    drawFortuneStick,
+    openMinModal,
+    claimMinScholarship,
+    openTatModal,
+    playTatSecretTape,
     openResetConfirm,
     confirmResetSave
   };
@@ -6910,6 +7228,10 @@ const Game = (() => {
     if (nearestNPC.id === 'shop') UI.openShopModal();
     else if (nearestNPC.id === 'senpai') UI.openSenpaiModal();
     else if (nearestNPC.id === 'trainer') UI.openTrainerModal();
+    else if (nearestNPC.id === 'leo') UI.openLeoModal();
+    else if (nearestNPC.id === 'fortune') UI.openFortuneModal();
+    else if (nearestNPC.id === 'min') UI.openMinModal();
+    else if (nearestNPC.id === 'tat') UI.openTatModal();
     else if (nearestNPC.id === 'endless') {
       SaveData.hp = SaveData.maxHp;
       SaveData.sp = SaveData.maxSp;
